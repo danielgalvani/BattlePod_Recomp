@@ -218,6 +218,11 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 
 Nenhuma foi iniciada.
 
+- **Domo virtual para Meta Quest (pedido do usuário em 26/12/2026, para o futuro).** O jogo roda no PC, e o Quest mostra a imagem num domo em volta do jogador, como na cabine original, com a cabeça livre para olhar ao redor. É avaliação; nada foi testado.
+  - **Caminho provável:** a GameDll já intercepta a imagem do DirectX 9 (`WindowedDx9.cpp`). Copiá-la para um programa separado, em OpenXR, que a projeta no domo. Os controles do Quest poderiam virar manche e acelerador pelo servidor JVS.
+  - **Limite:** a imagem continua plana, sem profundidade 3D.
+  - **Antes de começar:** o usuário testa o jogo numa tela virtual (Steam Link ou Virtual Desktop), em tela cheia sem borda, para avaliar atraso e conforto. Falta saber o modelo do Quest. Depois, protótipo só com imagem e movimento da cabeça.
+  - **VR completo fica para depois do domo, sem garantia:** exige achar a câmera no executável e desenhar cada quadro duas vezes. O UEVR não serve, pois só atende Unreal 4 e 5, e o jogo é Unreal 3.
 - Pausar também pelo controle. O Start já é um comando do jogo.
 - Ao sair do jogo, voltar ao menu inicial em vez de fechar tudo.
 - Opção de qualidade (tamanho do desenho) no modo Windowed.
