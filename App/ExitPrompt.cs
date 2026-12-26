@@ -3,7 +3,8 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 readonly record struct PromptInput(bool Confirm = false, bool Cancel = false, bool Left = false, bool Right = false,
-    bool Up = false, bool Down = false, bool Previous = false, bool Next = false, bool Start = false);
+    bool Up = false, bool Down = false, bool Previous = false, bool Next = false, bool Start = false,
+    bool Escape = false, int Pressed = 0); // Só na troca de botões: tecla de cancelar e botões do controle
 
 // Só aceita um comando depois de vê-lo solto: o Esc que abriu a pergunta não a cancela.
 sealed class PromptDecision

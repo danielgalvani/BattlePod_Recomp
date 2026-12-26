@@ -57,15 +57,17 @@ static class SelfTest
             new(() => Texts.Game, new MenuItem(() => Texts.Difficulty, MenuKind.List, GameOptions.Difficulty.Names, 1), new MenuItem(() => Texts.Volume, MenuKind.Slider, GameOptions.Volume.Names, 10),
                 new MenuItem(() => Texts.DemoVolume, MenuKind.Slider, GameOptions.DemoVolume.Names, 4),
                 new MenuItem(() => Texts.FreePlay, MenuKind.Radio, GameOptions.FreePlay.Names, 0)),
+            new ControlsPage(images).Page,
             new(() => Texts.Graphics, new MenuItem(() => Texts.Gpu, MenuKind.List, () => gpus, 0), new MenuItem(() => Texts.Resolution, MenuKind.List, () => Resolution.List(new(2560, 1600)), 2),
                 new MenuItem(() => Texts.Screen, MenuKind.Radio, () => Texts.Modes, 1))];
         string[] both = ["NVIDIA GeForce RTX", "Intel UHD Graphics"];
         void Picture(string name, string[] gpus, Action<MenuState>? prepare = null, bool busy = false) => StartMenu.Save(Path.Combine(images, name), Pages(gpus), prepare, busy);
         Picture("menu.png", both);
-        Picture("menu-lista.png", both, state => { state.ShowPage(2); state.OpenList(0); });
-        Picture("menu-resolucao.png", both, state => { state.ShowPage(2); state.OpenList(1); });
-        Picture("menu-tela.png", both, state => { state.ShowPage(2); state.Set(2, 1); });
+        Picture("menu-lista.png", both, state => { state.ShowPage(3); state.OpenList(0); });
+        Picture("menu-resolucao.png", both, state => { state.ShowPage(3); state.OpenList(1); });
+        Picture("menu-tela.png", both, state => { state.ShowPage(3); state.Set(2, 1); });
         Picture("menu-uma-placa.png", ["Intel UHD Graphics"], state => state.ShowPage(2));
+        Picture("menu-controles.png", both, state => { state.ShowPage(2); state.Activate(6); });
         Picture("menu-iniciando.png", both, busy: true);
         Picture("menu-jogo.png", both, state => { state.ShowPage(1); state.Set(1, 10); });
         Picture("menu-dificuldade.png", both, state => { state.ShowPage(1); state.OpenList(0); });
@@ -77,7 +79,8 @@ static class SelfTest
             string code = GameOptions.Language.Values[i];
             Picture($"menu-{code}-1.png", both, state => state.OpenList(0));
             Picture($"menu-{code}-2.png", both, state => { state.ShowPage(1); state.OpenList(0); state.CloseList(); });
-            Picture($"menu-{code}-3.png", both, state => { state.ShowPage(2); state.Set(2, 1); });
+            Picture($"menu-{code}-3.png", both, state => { state.ShowPage(3); state.Set(2, 1); });
+            Picture($"menu-{code}-4.png", both, state => { state.ShowPage(2); state.Activate(1); });
             ExitPrompt.Save(Path.Combine(images, $"prompt-{code}.png"), false);
         }
         // Escolher o idioma troca os textos na hora; o português usa o inglês do jogo.
@@ -168,9 +171,50 @@ static class SelfTest
             if (!ok) throw new InvalidDataException("Opções do jogo");
         }
         finally { Directory.Delete(folder, true); }
+        ControlSettings();
         if (Graphics.Merge(null, 2) != "GpuPreference=2;" || Graphics.Parse("A=1;GpuPreference=1;") != 1 || Graphics.Parse(null) != 0 ||
             Graphics.Merge("SwapEffectUpgradeEnable=1;SpecificAdapter=1&2&3;GpuPreference=2;", 1) != "SwapEffectUpgradeEnable=1;GpuPreference=1;")
             throw new InvalidDataException("Preferência de placa");
+    }
+
+    static void ControlSettings()
+    {
+        string folder = Directory.CreateTempSubdirectory("BattlePod").FullName;
+        try
+        {
+            static PromptInput Press(int button) => new(Pressed: PadButtons.Bit(button));
+            void Check(bool ok, string name) { if (!ok) throw new InvalidDataException("Controles: " + name); }
+            string Buttons(MenuState state) => string.Join(" ", state.Items.Select(item => item.Selected));
+            var page = new ControlsPage(folder);
+            var state = new MenuState(page.Page);
+            void Step(params PromptInput[] steps) { foreach (var step in steps) { state.Update(default); state.Update(step); } }
+            Check(Buttons(state) == "7 0 12 8 9 1 0 0", "padrão");
+            var confirm = new PromptInput(Confirm: true, Pressed: PadButtons.Bit(0));
+            for (int i = 0; i < 8; i++) Step(new PromptInput(Up: true));    // Do botão de iniciar até a primeira linha
+            state.Update(default); state.Update(confirm); state.Update(confirm);
+            Check(state.Capture == 0, "A que abriu a troca não é escolhido");
+            Step(new PromptInput(Cancel: true, Pressed: PadButtons.Bit(1)));  // B é escolhido, não fecha o menu
+            Check(state.Capture == -1 && Buttons(state) == "1 0 12 8 9 1 0 0", "novo botão");
+            Step(confirm, Press(0));
+            Check(Buttons(state) == "0 1 12 8 9 1 0 0", "botão repetido troca as ações");
+            Step(confirm, new PromptInput(Cancel: true, Escape: true));
+            Check(state.Capture == -1 && Buttons(state) == "0 1 12 8 9 1 0 0", "Esc cancela");
+            Step(confirm);
+            for (int i = 0; i < 250; i++) state.Update(default);
+            Check(state.Capture == -1, "desiste sozinho");
+            state.Activate(5); state.Activate(6);
+            Settings.Save(folder, page.Values);
+            Check(Buttons(new MenuState(new ControlsPage(folder).Page)) == "0 1 12 8 9 0 1 0" && Settings.Load(folder, "ButtonFire") == "A", "BattlePod.ini");
+            state.Activate(7);
+            Check(Buttons(state) == "7 0 12 8 9 1 0 0", "restaurar");
+            File.WriteAllText(Path.Combine(folder, "BattlePod.ini"), "[BattlePod]\r\nButtonFire=xyz\r\nButtonSecondary=l3\r\nButtonCoin=LT\r\n");
+            var bindings = Bindings.Load(folder);
+            Check(bindings == Bindings.Standard with { Secondary = 0x40, Coin = 0x10000 }, "nomes no arquivo");
+            var pressed = Controls.Map(new Pad { Buttons = 0x40, RT = 255, LT = 255 }, true, false, bindings);
+            Check(pressed is { SystemButtons: 0, Weapons: 3, Coin: true }, "botão do operador reaproveitado");
+            Check(Controls.Map(new Pad { Buttons = 0x10F7, RT = 255 }, true, false) is { SystemButtons: 128, Main: 240, View: 128, Weapons: 3, Coin: true }, "botões originais");
+        }
+        finally { Texts.CoinButton = "Back"; Directory.Delete(folder, true); }
     }
 
     static void Protocol()

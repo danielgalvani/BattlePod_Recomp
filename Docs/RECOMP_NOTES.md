@@ -4,8 +4,8 @@
 
 - **Como jogar:** `BattlePod.exe`, na pasta do jogo. Não usa o TeknoParrot nem nada do D:.
 - **Código:** `<Projetos>\BattlePod_Recomp`. Compilar, testar e instalar com `Instalar.ps1`.
-- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 4):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão e pausa com Esc.
-- **Na branch `menu-opcoes`:** menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas e fim do uso do `teknoparrot.ini`.
+- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 5):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas e fim do uso do `teknoparrot.ini`.
+- **Na branch `controles`:** troca de botões e inversões pelo menu, e ícone do programa. Confirmado pelo usuário.
 - **Escolhas do menu:** ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows. `Camera` está no mesmo arquivo, sem item no menu.
 - **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos pode ir direto na `main`.
 - **Versão japonesa do jogo:** resolução, opções do jogo, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.
@@ -126,7 +126,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 ### Menu inicial
 
 - `BattlePod.exe` abre uma tela própria (`App\StartMenu.cs`) antes do jogo. Enter, A ou clique confirma; Esc, B ou × fecha sem abrir nada nem salvar.
-- **Seções**, na ordem pedida pelo usuário: Geral (idioma), Jogo (dificuldade, volumes, Free Play) e Gráficos (placa de vídeo, resolução, tela). LB/RB ou Page Up/Page Down trocam de seção. O botão "Iniciar jogo" fica sempre visível, abaixo de uma linha de separação; Start ou F5 iniciam de qualquer item. Abre com o foco no botão.
+- **Seções**, na ordem pedida pelo usuário: Geral (idioma), Jogo (dificuldade, volumes, Free Play), Controles e Gráficos (placa de vídeo, resolução, tela). LB/RB ou Page Up/Page Down trocam de seção. O botão "Iniciar jogo" fica sempre visível, abaixo de uma linha de separação; Start ou F5 iniciam de qualquer item. Abre com o foco no botão.
 - As escolhas são salvas em `BattlePod.ini` (`App\Settings.cs`) só ao iniciar o jogo. Só as chaves do menu são trocadas; o resto do arquivo é preservado.
 - **Idioma do menu** (`App\Texts.cs`): muda na hora da escolha e vale também para a tela de pausa. As traduções não foram revisadas por falantes de russo, indonésio e tailandês. Mensagens de erro raras continuam só em português.
 - Depois de iniciar, mostra "Iniciando..." e some quando a janela do jogo aparece, passando o foco para ele. O launcher só abre depois do botão.
@@ -143,8 +143,20 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - **Volume da demonstração.** Medido: 0 fica mudo, 15 no máximo.
 - **Free Play.** É custo zero. Desligado, valem os custos salvos (3 fichas para começar, 2 para continuar). A DLL também força a leitura do custo (`+4DBAF`), porque o menu de operador salvo tem Free Play ligado. No `testmode.xml`, ON e OFF valem "true", então desligar por lá não funciona.
 - **Fichas.** Back no controle ou 5 no teclado (só com o jogo em foco) somam no contador do comando JVS 0x21, em `JvsServer.cs`; 0x30 desconta. Testado com a tecla 5: três fichas, e a partida começou sozinha. O Back não foi testado no jogo.
-- **`teknoparrot.ini` não é mais usado**, a pedido do usuário. O jogo abriu normalmente com o arquivo renomeado. Os valores que ele tinha viraram fixos na DLL; `ReverseY`, `ReverseThrottle` e `ExitKey` são opcionais no `BattlePod.ini`. Só o modo `--openparrot`, com a DLL antiga, ainda o lê.
+- **`teknoparrot.ini` não é mais usado**, a pedido do usuário. O jogo abriu normalmente com o arquivo renomeado. Os valores que ele tinha viraram fixos na DLL; as inversões passaram para a seção Controles do menu, e `ExitKey` é opcional no `BattlePod.ini`. Só o modo `--openparrot`, com a DLL antiga, ainda o lê.
 - Nada disso vale na versão japonesa, que tem outros endereços.
+
+### Controles
+
+- Seção do menu feita na branch `controles`, 26/12/2026 (`App\ControlsPage.cs`; botões e leitura em `App\Controls.cs`). Troca os botões de atirar, arma secundária, mudar visão, iniciar e ficha, inverte a mira vertical e o acelerador e restaura o padrão.
+- No `BattlePod.ini`: `ButtonFire`, `ButtonSecondary`, `ButtonView`, `ButtonStart`, `ButtonCoin` (nomes em `PadButtons.Names`), `ReverseY` (padrão `on`, como no antigo `teknoparrot.ini`) e `ReverseThrottle` (padrão `off`). Nome desconhecido vale o padrão.
+- **Botão já usado por outra ação da lista:** as duas trocam entre si. **Botões do operador** (L3 teste, R3 serviço, direcional cima/baixo, X) são fixos e perdem a função se escolhidos para uma ação.
+- Na espera pelo novo botão, Esc no teclado cancela, e ela desiste sozinha após cerca de 6 s. A navegação do menu não muda: A confirma, B volta.
+- O autoteste cobre troca, cancelamento, gravação e restauração. No jogo real, uma mudança feita pelo menu foi gravada e usada. O usuário testou e confirmou.
+
+### Ícone e logotipo
+
+- Em `App\Recursos`, feitos a partir de uma imagem fornecida pelo usuário, com o fundo branco tornado transparente. `BattlePod.ico` (16 a 256 pixels) é o ícone do `BattlePod.exe` e da janela do menu. `BattlePod.png` (284x178) é o logotipo no alto do menu, embutido no programa. O rodapé do menu traz um aviso de marcas e de projeto não oficial (`Texts.Legal`), a pedido do usuário.
 
 ### Escolha da placa de vídeo
 
@@ -174,8 +186,8 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
 - Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
-- Antes de tornar público: revisar o que a GameDll traz do OpenParrot.
-- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera) e 4 (pausa). As opções do jogo e as seções do menu estão na branch `menu-opcoes`. A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
+- Antes de tornar público: revisar o que a GameDll traz do OpenParrot e trocar o ícone e a imagem do menu, que são o logotipo oficial, por arte própria.
+- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa) e 5 (seções do menu e opções do jogo). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
 
 ### Ideias em aberto
 
