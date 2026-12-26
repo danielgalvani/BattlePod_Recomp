@@ -10,7 +10,8 @@ DLL reduzida para o Star Wars Battle Pod. Derivada do [OpenParrot](https://githu
 |---|---|
 | `Main.cpp` | Novo. Substitui `dllmain.cpp`, `GameDetect.cpp` e `Global.cpp`: reconhece só o Star Wars Battle Pod, filtra a tecla de saída, troca o título do launcher e grava o log |
 | `Functions/Ring_amLib/amJvs.cpp` | A COM3 usa a BattlePodIO quando compilada com `BATTLEPOD_IO`; horário no log |
-| `Functions/Games/ES3X/StarWars.cpp` | Arquivos marcadores que confirmam o carregamento no launcher e no jogo |
+| `Functions/Games/ES3X/StarWars.cpp` | Arquivos marcadores que confirmam o carregamento no launcher e no jogo; tamanho da janela e do desenho configuráveis |
+| `Functions/WindowedDx9.cpp` | Registra no log o tamanho do desenho |
 | `Utility/ES3XLauncherHook.cpp` | Esperas fixas trocadas por verificação do estado do processo |
 
 Os demais arquivos de `src` são cópias sem alteração. Foram removidos os outros jogos e as teclas globais Esc e Pause.

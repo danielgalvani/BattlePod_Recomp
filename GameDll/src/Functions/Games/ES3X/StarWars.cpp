@@ -225,6 +225,35 @@ static void __fastcall WindowResHook(char* lpParam, unsigned int a2, unsigned in
 	WindowResOri(lpParam, a2, a3, a4, a5, a6);
 }
 
+// BattlePod: tamanho da janela e do desenho escolhidos no menu (BATTLEPOD_WINDOW e BATTLEPOD_RENDER, "2560x1440").
+// Uma função do jogo, chamada por script, guarda o tamanho do desenho em duas variáveis
+// e pede uma janela fixa de 1920x1080. Só essa chamada é alterada.
+void Trace(const char* text);
+static void(__fastcall* ResizeOriginal)(char* self, unsigned width, unsigned height, unsigned fullscreen, int x, int y);
+
+static bool ReadSize(const char* name, unsigned& width, unsigned& height)
+{
+	char value[16];
+	const DWORD length = GetEnvironmentVariableA(name, value, sizeof(value));
+	return length && length < sizeof(value) && sscanf_s(value, "%ux%u", &width, &height) == 2 &&
+		width >= 640 && height >= 360 && width <= 8192 && height <= 8192;
+}
+
+static void __fastcall ResizeHook(char* self, unsigned width, unsigned height, unsigned fullscreen, int x, int y)
+{
+	const uintptr_t imageBase = (uintptr_t)GetModuleHandleA(0);
+	if ((uintptr_t)_ReturnAddress() == imageBase + 0x9F904D)
+	{
+		unsigned* render = reinterpret_cast<unsigned*>(imageBase + 0x14FF6B0);
+		char text[120];
+		sprintf_s(text, "resolucao original: janela %ux%u desenho %ux%u", width, height, render[0], render[1]);
+		Trace(text);
+		ReadSize("BATTLEPOD_WINDOW", width, height);
+		ReadSize("BATTLEPOD_RENDER", render[0], render[1]);
+	}
+	ResizeOriginal(self, width, height, fullscreen, x, y);
+}
+
 extern LPCSTR hookPort;
 
 static InitFunction StarWarsJapEs3XFunc([]()
@@ -288,6 +317,8 @@ static InitFunction StarWarsEs3XFunc([]()
 	MH_CreateHookApi(L"xinput1_3.dll", "XInputGetState", &XInputStateStarWars, NULL);
 	if (BorderlessFullscreen)
 		MH_CreateHook((void*)(imageBase + 0x9DEC50), WindowResHook, (void**)&WindowResOri);
+	else if (MH_CreateHook((void*)(imageBase + 0x9DEC50), ResizeHook, (void**)&ResizeOriginal) != MH_OK)
+		Trace("FALHA ao interceptar a resolucao");
 	if (ToBool(config["General"]["Disable Rumble"]))
 	{
 		MH_CreateHookApi(L"xinput1_3.dll", "XInputSetState", &XInputStateStarWars, NULL);

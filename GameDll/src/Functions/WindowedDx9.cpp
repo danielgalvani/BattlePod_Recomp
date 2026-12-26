@@ -123,6 +123,18 @@ static void SanitizeCrazySpeedPresentationParameters(D3DPRESENT_PARAMETERS* pPre
 	pPresentationParameters->BackBufferHeight = height;
 }
 
+// BattlePod: registra a resolução em que o jogo realmente desenha.
+void Trace(const char* text);
+static void TraceBackBuffer(const char* origin, const D3DPRESENT_PARAMETERS* p, HRESULT result)
+{
+	RECT client = {};
+	if (p->hDeviceWindow) GetClientRect(p->hDeviceWindow, &client);
+	char text[160];
+	sprintf_s(text, "video %s %ux%u janela=%ldx%ld hr=%08lX", origin, p->BackBufferWidth, p->BackBufferHeight,
+		client.right, client.bottom, result);
+	Trace(text);
+}
+
 static HRESULT WINAPI ResetWrap(IDirect3DDevice9* self, D3DPRESENT_PARAMETERS* pPresentationParameters)
 {
 	SanitizeCrazySpeedPresentationParameters(pPresentationParameters);
@@ -143,7 +155,9 @@ static HRESULT WINAPI ResetWrap(IDirect3DDevice9* self, D3DPRESENT_PARAMETERS* p
 		g_EmptyTexture = nullptr;
 	}
 
-	return g_oldReset(self, pPresentationParameters);
+	const HRESULT hr = g_oldReset(self, pPresentationParameters);
+	TraceBackBuffer("Reset", pPresentationParameters, hr);
+	return hr;
 }
 
 static HRESULT WINAPI CreateDeviceWrap(IDirect3D9* self, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, IDirect3DDevice9** ppReturnedDeviceInterface)
@@ -165,6 +179,7 @@ static HRESULT WINAPI CreateDeviceWrap(IDirect3D9* self, UINT Adapter, D3DDEVTYP
 	}
 
 	HRESULT hr = g_oldCreateDevice(self, Adapter, DeviceType, hFocusWindow, BehaviorFlags, pPresentationParameters, ppReturnedDeviceInterface);
+	TraceBackBuffer("CreateDevice", pPresentationParameters, hr);
 
 	if (*ppReturnedDeviceInterface)
 	{

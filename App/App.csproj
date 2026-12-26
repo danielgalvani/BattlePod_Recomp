@@ -16,7 +16,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Main.cs;JvsServer.cs;GameProcess.cs;ExitControl.cs;ExitPrompt.cs;StartMenu.cs;MenuState.cs;Graphics.cs;Theme.cs;SelfTest.cs" />
+    <Compile Include="Main.cs;JvsServer.cs;GameProcess.cs;ExitControl.cs;ExitPrompt.cs;StartMenu.cs;MenuState.cs;Graphics.cs;Resolution.cs;Theme.cs;SelfTest.cs" />
     <Compile Include="Controls.cs;NativeTransport.cs" />
   </ItemGroup>
 </Project>

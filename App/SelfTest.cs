@@ -52,10 +52,11 @@ static class SelfTest
         Expect(false, none, left, none, cancel);           // Esc volta mesmo com Sair selecionado
         Expect(false, none, left, none, new PromptInput(true, true)); // Empate continua no jogo
         string images = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "BattlePod")).FullName;
-        StartMenu.Save(Path.Combine(images, "menu.png"), false, false, "Placa de vídeo dedicada", "Placa de vídeo integrada");
-        StartMenu.Save(Path.Combine(images, "menu-lista.png"), false, true, "Placa de vídeo dedicada", "Placa de vídeo integrada");
-        StartMenu.Save(Path.Combine(images, "menu-uma-placa.png"), false, false, "Placa de vídeo integrada");
-        StartMenu.Save(Path.Combine(images, "menu-iniciando.png"), true, false, "Placa de vídeo dedicada", "Placa de vídeo integrada");
+        StartMenu.Save(Path.Combine(images, "menu.png"), false, -1, "Placa de vídeo dedicada", "Placa de vídeo integrada");
+        StartMenu.Save(Path.Combine(images, "menu-lista.png"), false, 0, "Placa de vídeo dedicada", "Placa de vídeo integrada");
+        StartMenu.Save(Path.Combine(images, "menu-resolucao.png"), false, 1, "Placa de vídeo dedicada", "Placa de vídeo integrada");
+        StartMenu.Save(Path.Combine(images, "menu-uma-placa.png"), false, -1, "Placa de vídeo integrada");
+        StartMenu.Save(Path.Combine(images, "menu-iniciando.png"), true, -1, "Placa de vídeo dedicada", "Placa de vídeo integrada");
         ExitPrompt.Save(Path.Combine(images, "prompt.png"), false);
         ExitPrompt.Save(Path.Combine(images, "prompt-sair.png"), true);
     }
@@ -65,10 +66,10 @@ static class SelfTest
         PromptInput none = default, confirm = new(Confirm: true), cancel = new(Cancel: true), up = new(Up: true), down = new(Down: true);
         void Expect(MenuAction action, int selected, int gpus, params PromptInput[] steps)
         {
-            var state = new MenuState(gpus, 0);
+            var state = new MenuState([gpus], [0]);
             var last = MenuAction.None;
             foreach (var step in steps) { state.Update(none); last = state.Update(step); }
-            if (last != action || state.Selected != selected) throw new InvalidDataException("Menu inicial");
+            if (last != action || state.Selected(0) != selected) throw new InvalidDataException("Menu inicial");
         }
         Expect(MenuAction.Start, 0, 2, confirm);                               // Começa no botão
         Expect(MenuAction.Close, 0, 2, cancel);
@@ -77,7 +78,15 @@ static class SelfTest
         Expect(MenuAction.None, 1, 2, up, confirm, down, down, down, confirm); // Não passa do fim
         Expect(MenuAction.Start, 0, 1, up, confirm);                           // Com uma placa não há lista
         Expect(MenuAction.Start, 0, 0, up, confirm);
-        var held = new MenuState(2, 0);
+        var two = new MenuState([1, 4], [0, 2]); // Uma placa: sobe só até a resolução
+        foreach (var step in new[] { up, up, confirm, down, confirm, down }) { two.Update(none); two.Update(step); }
+        two.Update(none);
+        if (two.Selected(1) != 3 || two.Selected(0) != 0 || two.Update(confirm) != MenuAction.Start) throw new InvalidDataException("Lista de resolução");
+        var sizes = Resolution.List(new(2560, 1600));
+        if (sizes.Count != 4 || sizes[^1] != "2560x1440" || Resolution.Pick(sizes, null) != 2 || Resolution.Pick(sizes, "2560x1440") != 3 ||
+            Resolution.Pick(sizes, "3840x2160") != 2 || Resolution.Pick(Resolution.List(new(1366, 768)), null) != 0 || Resolution.List(new(800, 600)).Count != 1)
+            throw new InvalidDataException("Resoluções");
+        var held = new MenuState([2], [0]);
         if (held.Update(confirm) != MenuAction.None) throw new InvalidDataException("Botão já pressionado");
         if (Graphics.Merge(null, 2) != "GpuPreference=2;" || Graphics.Parse("A=1;GpuPreference=1;") != 1 || Graphics.Parse(null) != 0 ||
             Graphics.Merge("SwapEffectUpgradeEnable=1;SpecificAdapter=1&2&3;GpuPreference=2;", 1) != "SwapEffectUpgradeEnable=1;GpuPreference=1;")
