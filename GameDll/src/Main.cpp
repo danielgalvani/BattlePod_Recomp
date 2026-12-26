@@ -23,7 +23,7 @@ bool GameDetect::IsNesicaGame() { return false; }
 bool GameDetect::IsCosplayMahjong() { return false; }
 void mt6SerialTouchInit() {}
 
-static void Trace(const char* text)
+void Trace(const char* text)
 {
 	wchar_t path[MAX_PATH];
 	const DWORD length = GetEnvironmentVariableW(L"BATTLEPOD_SERIAL_LOG", path, MAX_PATH);

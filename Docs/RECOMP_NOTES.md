@@ -49,7 +49,29 @@ Usar **`BattlePod.exe`** com a BattlePodGame.dll (padrão) como referência para
 - Nome no Gerenciador de Tarefas: o RSLauncher.exe não tem descrição interna, então vale o nome do arquivo. O `BattlePod.exe` abre `Launcher\BattlePodLauncher.exe`, cópia idêntica que ele mesmo cria ou refaz se estiver diferente do original. O RSLauncher.exe não foi alterado e precisa continuar na pasta. `--openparrot` e os scripts antigos usam o nome original; esses scripts só detectam o launcher novo pelo processo do jogo.
 - Cuidado com ajustes do Windows por nome de arquivo: o registro tem `HIGHDPIAWARE` só para o RSLauncher.exe. Sem ele a janela do jogo muda de tamanho. O `BattlePod.exe` agora define `__COMPAT_LAYER=HighDpiAware`, sem mexer no registro. Detalhes em "Resolução: como funciona".
 
+### Modo de tela
+
+- Pedido do usuário: três botões de opção no menu, um por vez, na branch `tela-cheia`. **Windowed**: janela no tamanho da resolução. **Borderless full screen**: janela cobrindo a tela toda. **Full screen**: modo exclusivo, ainda não feito.
+- A escolha fica em `BattlePod.ini` (`Mode=`), vale também com `--play` e chega à DLL por `BATTLEPOD_MODE`. O padrão é `windowed`.
+- No Borderless, a janela tem o tamanho da tela e a resolução escolhida vira o tamanho do desenho (`BATTLEPOD_RENDER`). `PresentCentered`, em `WindowedDx9.cpp`, põe a imagem no centro em 16:9 e pinta as sobras de preto, sem distorcer.
+- Testado no jogo real em 26/12/2026, tela 2560x1600: janela 2560x1600 cobrindo a barra de tarefas, faixas pretas, demonstração 3D na proporção certa e pergunta de saída por cima do jogo. O usuário testou e confirmou em 26/12/2026.
+- Para o Full screen exclusivo: hoje `Windowed=1` no `teknoparrot.ini` força janela em `CreateDeviceWrap` e `ResetWrap`; a pergunta de saída pode não aparecer por cima; só valem resoluções aceitas pelo monitor.
+
+### Escolha da resolução
+
+- Segundo item do menu, na branch `resolucao` (26/12/2026). Lista só tamanhos 16:9 que cabem na tela, de 1280x720 a 3840x2160; o padrão continua 1920x1080. A escolha fica em `BattlePod.ini`, ao lado do `BattlePod.exe`, e também vale com `--play`. Código em `App\Resolution.cs`.
+- **O jogo tem dois tamanhos separados.** A janela era sempre 1920x1080. O desenho é feito em 3520x1980 e reduzido para a janela, o que melhora a imagem e pesa mais na placa.
+- **Origem.** Função `SWArcGame+9F8F60`, chamada por script cerca de 1 s após a abertura e de novo antes da demonstração: guarda o tamanho do desenho em `+14FF6B0` e `+14FF6B4` e chama a troca de tamanho (`+9DEC50`) com 1920 e 1080 fixos no código. Retorno da chamada em `+9F904D`.
+- **Solução.** `ResizeHook` em `StarWars.cpp` altera só essa chamada: `BATTLEPOD_WINDOW` (janela, definida pelo menu) e `BATTLEPOD_RENDER` (desenho, opcional e ainda sem item no menu). Vale só para a versão do jogo usada aqui; a japonesa tem outros endereços. Não atua com `Borderless Fullscreen=1`.
+- `ResX=`/`ResY=` na linha de comando funciona, mas só até o script trocar o tamanho. Por isso não é usado.
+- O jogo grava o último tamanho em `Documentos\My Games\UnrealEngine3\...\SWArcSystemSettings.ini` e o usa só no primeiro segundo da abertura seguinte.
+- Medido no jogo real: janelas de 1280x720, 1920x1080 e 2560x1440 corretas; em 1920x1080 e 2560x1440, demonstração 3D completa e na proporção certa. Desenho reduzido para 1920x1080 também funciona, mas o uso da Intel ficou parecido (cerca de 90%); os quadros por segundo não foram medidos.
+- O `client.log` registra `video CreateDevice/Reset` (tamanho do desenho pedido ao DirectX) e `resolucao original`.
+- O usuário testou e confirmou em 26/12/2026.
+
 ### Resolução: como funciona (base para o próximo passo)
+
+Texto anterior à implementação, mantido como histórico. Ver "Escolha da resolução".
 
 O usuário quer poder mudar a resolução. Ainda não implementado nem testado; isto é o que foi medido e lido em 26/12/2026.
 
