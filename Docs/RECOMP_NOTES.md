@@ -51,11 +51,15 @@ Usar **`BattlePod.exe`** com a BattlePodGame.dll (padrão) como referência para
 
 ### Modo de tela
 
-- Pedido do usuário: três botões de opção no menu, um por vez, na branch `tela-cheia`. **Windowed**: janela no tamanho da resolução. **Borderless full screen**: janela cobrindo a tela toda. **Full screen**: modo exclusivo, ainda não feito.
+- Pedido do usuário: três botões de opção no menu, um por vez, na branch `tela-cheia`. **Windowed**: janela no tamanho da resolução. **Borderless full screen**: janela cobrindo a tela toda. **Full screen**: modo exclusivo.
 - A escolha fica em `BattlePod.ini` (`Mode=`), vale também com `--play` e chega à DLL por `BATTLEPOD_MODE`. O padrão é `windowed`.
 - No Borderless, a janela tem o tamanho da tela e a resolução escolhida vira o tamanho do desenho (`BATTLEPOD_RENDER`). `PresentCentered`, em `WindowedDx9.cpp`, põe a imagem no centro em 16:9 e pinta as sobras de preto, sem distorcer.
 - Testado no jogo real em 26/12/2026, tela 2560x1600: janela 2560x1600 cobrindo a barra de tarefas, faixas pretas, demonstração 3D na proporção certa e pergunta de saída por cima do jogo. O usuário testou e confirmou em 26/12/2026.
-- Para o Full screen exclusivo: hoje `Windowed=1` no `teknoparrot.ini` força janela em `CreateDeviceWrap` e `ResetWrap`; a pergunta de saída pode não aparecer por cima; só valem resoluções aceitas pelo monitor.
+- **Full screen (exclusivo)**, na branch `tela-cheia-exclusiva`. O DirectX assume o monitor na resolução e na frequência atuais da tela; a resolução do menu define o desenho. `MakeExclusive` e `PresentExclusive`, em `WindowedDx9.cpp`, copiam a imagem, ampliam em 16:9 e completam com preto. O motor do jogo continua achando que está em janela. Se o DirectX recusar na abertura, fica como borderless.
+- **O monitor não muda de resolução.** Pedir 1920x1080 exclusivo falhou com `80070057` em 60 e 180 Hz e deixou a tela preta; 2560x1600, a nativa, funcionou. A causa não foi descoberta.
+- **Não usar a tela cheia do próprio motor.** Ela grava `Fullscreen=True` em `SWArcSystemSettings.ini`, e a abertura seguinte pode parar com "Failed to create the D3D9 Device".
+- **Alt+Tab no exclusivo.** O Windows mantinha o jogo por cima de tudo mesmo sem foco. `MinimizeWithoutFocus` o minimiza 200 ms depois de perder o foco.
+- Testado no jogo real em 26/12/2026: NVIDIA e Intel, 180 Hz, ida e volta de Alt+Tab, abertura pelo menu, demonstração 3D e pergunta de saída por cima (as duas últimas na NVIDIA). O usuário testou e confirmou.
 
 ### Escolha da resolução
 

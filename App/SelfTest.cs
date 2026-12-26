@@ -91,7 +91,8 @@ static class SelfTest
             if (modes.Update(step) != MenuAction.None || modes.Radio != radio) throw new InvalidDataException("Modo de tela");
         }
         if (Resolution.Apply("borderless", "1280x720", new(2560, 1600)) != ("2560x1600", "1280x720") ||
-            Resolution.Apply("windowed", "1280x720", new(2560, 1600)) != ("1280x720", null)) throw new InvalidDataException("Tamanhos do modo");
+            Resolution.Apply("windowed", "1280x720", new(2560, 1600)) != ("1280x720", null) ||
+            Resolution.Apply("fullscreen", "1280x720", new(2560, 1600)) != ("2560x1600", "1280x720")) throw new InvalidDataException("Tamanhos do modo");
         var sizes = Resolution.List(new(2560, 1600));
         if (sizes.Count != 4 || sizes[^1] != "2560x1440" || Resolution.Pick(sizes, null) != 2 || Resolution.Pick(sizes, "2560x1440") != 3 ||
             Resolution.Pick(sizes, "3840x2160") != 2 || Resolution.Pick(Resolution.List(new(1366, 768)), null) != 0 || Resolution.List(new(800, 600)).Count != 1)

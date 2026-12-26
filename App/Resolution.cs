@@ -4,12 +4,12 @@ using System.Drawing;
 static class Resolution
 {
     public const string Default = "1920x1080";
-    public static readonly string[] Modes = ["windowed", "borderless"];
-    public static readonly string[] ModeNames = ["Windowed", "Borderless full screen"];
+    public static readonly string[] Modes = ["windowed", "borderless", "fullscreen"];
+    public static readonly string[] ModeNames = ["Windowed", "Borderless full screen", "Full screen"];
 
     // Em janela, a resolução é o tamanho dela. Em tela cheia, é o tamanho em que o jogo desenha.
     public static (string Window, string? Render) Apply(string mode, string size, Size screen) =>
-        mode == "borderless" ? ($"{screen.Width}x{screen.Height}", size) : (size, null);
+        mode == "windowed" ? (size, null) : ($"{screen.Width}x{screen.Height}", size);
 
     // Só 16:9, a proporção original do jogo: outra distorceria a imagem.
     static readonly Size[] Sizes = [new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440), new(3840, 2160)];
