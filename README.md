@@ -1,163 +1,167 @@
 # BattlePod
 
-Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O repositório não contém o jogo. O código é próprio, exceto a pasta `GameDll`, derivada do OpenParrot. Licença: [GPL-3.0](LICENSE).
+**English** · [Português (Brasil)](README.pt-BR.md)
 
-## O jogo e o arcade original
+BattlePod runs the Star Wars Battle Pod arcade game on Windows without TeknoParrot. **You’ll need your own copy of the game.** This repository contains the project’s original code and the `GameDll` folder, which is derived from OpenParrot. BattlePod is licensed under the [GPL-3.0](LICENSE).
+
+## Gameplay and original arcade cabinets
 
 <p align="center">
-  <a href="Docs/Imagens/combate-espacial.jpg"><img src="Docs/Imagens/combate-espacial.jpg" width="49%" alt="Vista da cabine durante um combate espacial sobre um planeta"></a>
-  <a href="Docs/Imagens/combate-sobre-a-agua.jpg"><img src="Docs/Imagens/combate-sobre-a-agua.jpg" width="49%" alt="Caças em combate sobre a água, entre montanhas"></a>
+  <a href="Docs/Imagens/combate-espacial.jpg"><img src="Docs/Imagens/combate-espacial.jpg" width="49%" alt="Cockpit view of a space battle above a planet"></a>
+  <a href="Docs/Imagens/combate-sobre-a-agua.jpg"><img src="Docs/Imagens/combate-sobre-a-agua.jpg" width="49%" alt="Starfighters battling over water between mountains"></a>
 </p>
 
 <p align="center">
-  <a href="Docs/Imagens/arcade-original.jpeg"><img src="Docs/Imagens/arcade-original.jpeg" width="65%" alt="Dois gabinetes originais de Star Wars Battle Pod lado a lado, com assentos e controles"></a>
+  <a href="Docs/Imagens/arcade-original.jpeg"><img src="Docs/Imagens/arcade-original.jpeg" width="65%" alt="Two original Star Wars Battle Pod arcade cabinets side by side, with seats and controls"></a>
   <br>
-  <em>Gabinetes originais de Star Wars Battle Pod.</em>
+  <em>Original Star Wars Battle Pod arcade cabinets.</em>
 </p>
 
-## Versão necessária do jogo
+## Required game version
 
-**Star Wars Battle Pod 1.00 (2014), Namco ES3.** É a única versão testada, com as cinco fases originais.
+**Star Wars Battle Pod 1.00 (2014), Namco ES3** is the only version tested. It includes the five original stages.
 
-- A tela de instalação reconhece a 1.00. Com outra versão, ela avisa que pode não funcionar, mas deixa instalar.
-- A versão 1.10, "The Force Awakens" (Namco ES3X), ainda não foi testada.
-- Na versão japonesa, parte dos recursos não funciona (veja abaixo).
+- The installer recognizes version 1.00. For other versions, it displays a compatibility warning and lets you proceed.
+- Version 1.10, “The Force Awakens” (Namco ES3X), is untested.
+- The Japanese version has [feature limitations](#features).
 
-O jogo não está incluído: use a sua própria cópia, em `.zip` ou já descompactada.
+The game is not included. Supply your own copy as a `.zip` archive or an extracted game folder.
 
-## Recursos
+## Features
 
-- **Instalação pela própria janela:** numa pasta sem o jogo, o `BattlePod.exe` pede o `.zip` ou a pasta do jogo, copia os arquivos e abre o menu.
-- **Menu inicial**, pelo teclado, controle ou mouse, com as seções Geral, Jogo, Controles e Gráficos. As escolhas ficam guardadas para a próxima vez.
-- **Idioma:** inglês (padrão), espanhol, russo, indonésio, tailandês e português. Muda o menu, a tela de pausa e os textos que o jogo tem traduzidos. O jogo não tem português: nesse caso, só o menu e a pausa mudam, e ele fica em inglês.
-- **Dificuldade:** cinco níveis, de "Sem morrer" a "Muito difícil". Muda quanto dano a nave aguenta.
-- **Volume** do jogo e da demonstração, separados.
-- **Free Play:** ligado por padrão. Desligado, o jogo pede fichas: Back no controle (pode ser trocado) ou 5 no teclado.
-- **Placa de vídeo:** escolha entre as placas do computador.
-- **Resolução:** de 1280x720 a 3840x2160, conforme o tamanho da tela.
-- **Modo de tela:** janela, tela cheia sem borda (padrão) ou tela cheia exclusiva.
-- **Pausa:** o jogo de arcade não tem. Aqui, Esc para a imagem e o som e abre as opções Continuar e Sair. Ao trocar de programa, o jogo continua pausado.
-- **Controle** compatível com XInput, como o do Xbox. O menu permite trocar os botões e inverter a mira vertical e o acelerador.
-- **Câmera desativada por padrão**, por privacidade (veja abaixo).
+- **Built-in installer.** If the game is missing from the folder, `BattlePod.exe` prompts you to select the game archive or folder, copies the files, and opens the menu.
+- **Start menu.** Use a keyboard, controller, or mouse to navigate General, Game, Controls, and Graphics. BattlePod remembers your settings between sessions.
+- **Languages.** Choose English (default), Spanish, Russian, Indonesian, Thai, or Portuguese. This changes the menus, pause screen, and in-game text where translations are available. With Portuguese selected, the menus and pause screen appear in Portuguese and the game stays in English.
+- **Difficulty.** Five settings, from “No death” to “Very hard,” determine how much damage your ship can take.
+- **Volume.** Adjust gameplay and demo volume separately.
+- **Free Play.** Enabled by default. When disabled, press Back on the controller or 5 on the keyboard to insert a coin. You can remap the controller button.
+- **Graphics card.** Choose which GPU to use.
+- **Resolution.** Choose from 1280×720 to 3840×2160, depending on your display.
+- **Display mode.** Choose windowed, borderless full screen (default), or exclusive full screen.
+- **Pause.** Press Esc to pause video and audio, then choose Continue or Quit. The game stays paused if you switch apps. The original arcade game has no pause feature.
+- **XInput controller support.** Use an Xbox controller or another XInput-compatible controller. Remap buttons and invert vertical aiming or throttle in the menu.
+- **Camera privacy.** BattlePod [blocks camera access by default](#camera-privacy).
 
-A pausa, a escolha da resolução, as opções de idioma, dificuldade, volume e Free Play do jogo e o bloqueio da câmera não funcionam na versão japonesa.
+The Japanese version does not support pausing, resolution selection, camera blocking, or changes to the in-game language, difficulty, volume, and Free Play settings.
 
-## Ajustes no BattlePod.ini
+## BattlePod.ini settings
 
-As escolhas do menu ficam no arquivo `BattlePod.ini`, ao lado do `BattlePod.exe`. O `teknoparrot.ini` não é usado. Alguns ajustes só existem no arquivo e são opcionais:
+BattlePod saves menu settings in `BattlePod.ini` next to `BattlePod.exe`. It no longer uses `teknoparrot.ini`. The following optional settings are available only in the file.
 
-| Linha | Efeito |
+| Setting | Effect |
 |---|---|
-| `Camera=on` | Libera a câmera do computador (veja abaixo) |
-| `ExitKey=0x1B` | Tecla de pausa, em código hexadecimal do Windows (0x1B é Esc) |
+| `Camera=on` | Allows the game to access your camera |
+| `ExitKey=0x1B` | Sets the pause key using a hexadecimal Windows virtual-key code (0x1B is Esc) |
 
-## Controles
+## Controls
 
-| Ação | Botão padrão | Pode trocar no menu |
+| Action | Default input | Remapping options |
 |---|---|---|
-| Mirar e pilotar | Analógico esquerdo | Só inverter o eixo vertical |
-| Acelerar e frear | Analógico direito, cima e baixo | Só inverter |
-| Atirar | RT | Sim |
-| Arma secundária | A | Sim |
-| Mudar visão | Direcional esquerdo | Sim |
-| Iniciar | Start | Sim |
-| Ficha, com o Free Play desligado | Back, ou 5 no teclado | Só o do controle |
-| Pausa | Esc no teclado | Só no `BattlePod.ini` |
-| Menu de operador: teste, serviço, navegar e confirmar | L3, R3, direcional cima/baixo e X | Não |
+| Aim and steer | Left stick | Invert vertical axis only |
+| Accelerate and brake | Right stick up/down | Invert axis only |
+| Fire | RT | Remappable |
+| Secondary weapon | A | Remappable |
+| Change view | D-pad left | Remappable |
+| Start | Start | Remappable |
+| Insert coin when Free Play is off | Back or keyboard 5 | Controller button only |
+| Pause | Esc on the keyboard | Only in `BattlePod.ini` |
+| Operator menu (test, service, navigation, confirm) | L3, R3, D-pad up/down, X | Fixed |
 
-Um botão do menu de operador perde essa função se for escolhido para outra ação. Não é possível jogar só pelo teclado.
+Assigning an operator menu button to another action disables its original function. Gameplay requires a controller.
 
-## Privacidade: câmera do computador
+## Camera privacy
 
-O jogo original liga a câmera do computador ao abrir, sem avisar. No fliperama, ela serve para recursos como a foto do jogador. Por preocupação com a privacidade, **o BattlePod deixa a câmera desativada por padrão**: o jogo não chega a acessá-la.
+The original arcade game activates the camera at startup without warning. The arcade cabinet uses it for features such as player photos. **BattlePod blocks camera access by default** on the supported game version.
 
-A função não foi removida. Para ligar a câmera, feche o jogo, abra o arquivo `BattlePod.ini`, que fica ao lado do `BattlePod.exe`, e mude a linha:
+To enable the camera, close the game and edit `BattlePod.ini` next to `BattlePod.exe`. Set the following option in the file.
 
     Camera=on
 
-Para desativar de novo, use `Camera=off`. Se o arquivo ou a linha ainda não existir, inicie o jogo uma vez pelo menu.
+To disable it again, use `Camera=off`. If the file or setting is missing, start the game once from the menu.
 
-## Instalar o jogo pela release
+## Install from a release
 
-1. Extraia a pasta da release em um lugar com cerca de 5 GB livres, fora de Arquivos de Programas.
-2. Abra o `BattlePod.exe` e escolha a sua cópia do jogo: o `.zip` ou a pasta já descompactada. O original não é alterado.
-3. Ao terminar, a tela avisa que a origem pode ser excluída, se você quiser, e abre o menu.
+1. Extract the release archive to a folder outside Program Files on a drive with about 5 GB of free space.
+2. Run `BattlePod.exe` and select your game archive or extracted folder. The installer leaves the original files untouched.
+3. Once installation finishes, the installer tells you that you can delete the source copy if you wish. The start menu then opens.
 
-Requer Windows 10 ou 11 de 64 bits. O .NET já vai embutido. O jogo também precisa do Visual C++ 2010 SP1 (x64) e do DirectX End-User Runtimes (June 2010), da Microsoft; a tela avisa se faltarem. Veja também a [versão necessária do jogo](#versão-necessária-do-jogo).
+BattlePod requires 64-bit Windows 10 or 11. The release includes .NET. The game also requires Microsoft Visual C++ 2010 SP1 (x64) and DirectX End-User Runtimes (June 2010). The installer warns you if either is missing. Check the [required game version](#required-game-version) before installing.
 
-## Pastas
+## Repository layout
 
-| Pasta | Conteúdo |
+| Folder | Contents |
 |---|---|
-| `App` | `BattlePod.exe` (C#): menu inicial e opções (a placa de vídeo é gravada nas preferências gráficas do Windows), servidor JVS, abertura do jogo, controle, pausa e saída |
-| `BattlePodIO` | `BattlePodIO.dll` (C++): porta COM3 virtual usada pelo servidor e pelo jogo |
-| `GameDll` | `BattlePodGame.dll` (C++): carregada no launcher e no jogo. Derivada do OpenParrot; mudanças em `GameDll\NOTICE.md` |
-| `Tests` | Testes da comunicação JVS e serial, sem abrir o jogo |
-| `Ferramentas` | Medição de acesso a disco com o Process Monitor, que não está incluído |
-| `Docs` | Notas de continuidade e documentação da BattlePodIO |
-| `Historico` | Servidor JVS original, scripts de compilação e inicializadores das etapas anteriores |
+| `App` | C# source for `BattlePod.exe`, including the start menu, settings, JVS server, game startup, controller input, pause, and exit. Windows stores the GPU choice in its graphics preferences. |
+| `BattlePodIO` | C++ source for `BattlePodIO.dll`, which provides the virtual COM3 port used by the server and game |
+| `GameDll` | C++ source for `BattlePodGame.dll`, loaded by the launcher and game. Derived from OpenParrot. See [GameDll/NOTICE.md](GameDll/NOTICE.md) for changes. |
+| `Tests` | JVS and serial communication tests that run without launching the game |
+| `Ferramentas` | Tools for monitoring disk access with Process Monitor, available separately |
+| `Docs` | Project notes and BattlePodIO documentation |
+| `Historico` | Original JVS server, build scripts, and launchers from earlier development stages |
 
-## Compilar e instalar
+## Build and install
 
-Requer o .NET 8 SDK e o Visual Studio 2022 Build Tools com C++ x64.
+You’ll need the .NET 8 SDK and Visual Studio 2022 Build Tools with x64 C++ support.
 
     powershell -ExecutionPolicy Bypass -File Compilar.ps1
     powershell -ExecutionPolicy Bypass -File Instalar.ps1
     powershell -ExecutionPolicy Bypass -File Publicar.ps1
 
-`Compilar.ps1` gera tudo em `bin` e roda os testes, sem tocar no jogo. `Instalar.ps1` compila, testa e só então troca o `BattlePod.exe` e a BattlePodGame.dll da pasta do jogo, guardando os anteriores em `bin\anterior`. Com `-BattlePodIO`, instala também a BattlePodIO.dll. `Publicar.ps1` monta a pasta da release em `bin\release\BattlePod` e o `BattlePod-<versão>.zip` ao lado dela. A versão, que também aparece no menu, fica em `App\App.csproj`. Com `-Destino`, monta só a pasta, onde for indicado. Ele na primeira vez baixa de nuget.org os pacotes do .NET que vão embutidos.
+- `Compilar.ps1` builds the project in `bin` and runs the tests without touching the game.
+- `Instalar.ps1` builds and tests the project before replacing `BattlePod.exe` and `BattlePodGame.dll` in the game folder. It backs up the previous files in `bin\anterior`. Add `-BattlePodIO` to install `BattlePodIO.dll` as well.
+- `Publicar.ps1` creates the release folder at `bin\release\BattlePod` and places `BattlePod-<version>.zip` alongside it. Use `-Destino` to create only the folder at the specified location. The first run downloads the bundled .NET packages from nuget.org. The version shown in the menu comes from `App\App.csproj`.
 
-Esta é a pasta principal do código. As cópias dos fontes em `Star Wars Battle Pod\BattlePodStandalone` ficaram só como registro. `Instalar.ps1` também copia `Docs\RECOMP_NOTES.md` para a pasta do jogo: edite as notas aqui.
+This repository is the primary source tree. The copies in `Star Wars Battle Pod\BattlePodStandalone` are historical. Edit [Docs/RECOMP_NOTES.md](Docs/RECOMP_NOTES.md) here. `Instalar.ps1` copies the notes to the game folder.
 
-Os scripts em `Historico` foram guardados como registro. Eles esperam a organização de pastas original e não funcionam a partir daqui.
+The scripts in `Historico` depend on the original folder layout and cannot run from this location.
 
-## O que não está aqui
+## What’s excluded
 
-- **O jogo**, o launcher e os scripts do fabricante.
-- **Binários**, logs, saídas de compilação e cópias de referência.
+- The game, the manufacturer’s launcher, and the manufacturer’s scripts.
+- Binaries, logs, build output, and reference copies.
 
-O `Instalar.ps1` ainda espera a organização de pastas usada no desenvolvimento, com o jogo ao lado deste repositório e a pasta `BattlePodStandalone` dentro dele. Para uma cópia nova do jogo, use a release.
+`Instalar.ps1` expects the development layout, with the game folder next to this repository and a `BattlePodStandalone` folder inside the game folder. For a fresh installation, use the release package.
 
-## Créditos e licenças de terceiros
+## Credits and third-party licenses
 
-Este projeto só existe por causa do trabalho das equipes do TeknoParrot e do OpenParrot.
+This project builds on the work of the TeknoParrot and OpenParrot teams.
 
 ### OpenParrot (GPL-3.0)
 
-[teknogods/OpenParrot](https://github.com/teknogods/OpenParrot), por NTA, avail, Reaver e colaboradores. Base usada: commit fc8ba63. A BattlePodGame.dll é uma versão reduzida e modificada dele e usa:
+[teknogods/OpenParrot](https://github.com/teknogods/OpenParrot) by NTA, avail, Reaver, and contributors. BattlePodGame.dll is a smaller, modified version based on commit `fc8ba63`. It uses the following components.
 
-- suporte ao Star Wars Battle Pod: `StarWars.cpp`, com a emulação da chave HASP, e ajustes do launcher;
-- carregamento da DLL no jogo: `ES3XLauncherHook.cpp`, modificado para abrir mais rápido;
-- porta JVS: `amJvs.cpp`, modificado para usar a BattlePodIO;
-- modo janela: `WindowedDx9.cpp` e `WindowedDxgi.cpp`;
-- `DirectInputWrapper.cpp`, `FpsLimiter.cpp` e os utilitários (`PE`, `InitFunction`, `Utils`, `GameDetect`, `win64init.asm`);
-- entrada e identificação do jogo, reescritas em `Main.cpp` a partir de `dllmain.cpp`, `GameDetect.cpp` e `Global.cpp`.
+- `StarWars.cpp` provides Star Wars Battle Pod support, including HASP dongle emulation and launcher adjustments.
+- `ES3XLauncherHook.cpp` loads the DLL into the game and was modified to reduce startup time.
+- `amJvs.cpp` handles the JVS port and was adapted to use BattlePodIO.
+- `WindowedDx9.cpp` and `WindowedDxgi.cpp` provide windowed mode.
+- Other components include `DirectInputWrapper.cpp`, `FpsLimiter.cpp`, and utilities (`PE`, `InitFunction`, `Utils`, `GameDetect`, and `win64init.asm`).
+- `Main.cpp` implements the rewritten entry point and game detection, based on `dllmain.cpp`, `GameDetect.cpp`, and `Global.cpp`.
 
-As etapas antigas também usaram o OpenParrotLoader e a OpenParrot64.dll completos. O método de carregar a DLL no ponto de entrada, em `App\GameProcess.cs`, segue a mesma técnica do loader, com código próprio.
+Earlier versions also used the full OpenParrotLoader and OpenParrot64.dll. The entry-point DLL loading code in `App\GameProcess.cs` is an independent implementation of the technique used by the loader.
 
 ### TeknoParrotUI (GPL-3.0)
 
-Consultado pelo fork [mightymikem/TeknoParrotUI](https://github.com/mightymikem/TeknoParrotUI). O servidor JVS deste projeto (`App\JvsServer.cs` e `Historico\JvsStandalone\Program.cs`) foi escrito usando como referência `SerialPortHandler.cs`, `JvsHelper.cs`, `JvsPackageEmulator.cs` e `amJvsPipe.cs`. Os nomes `TeknoParrot_JVS` e `TeknoParrot_JvsState` e a identificação da placa JVS são os mesmos, para manter a compatibilidade. Uma comparação linha a linha não encontrou trechos copiados, além de linhas padrão do .NET e do Windows.
+The project consulted the [mightymikem/TeknoParrotUI fork](https://github.com/mightymikem/TeknoParrotUI). The JVS server in `App\JvsServer.cs` and `Historico\JvsStandalone\Program.cs` uses `SerialPortHandler.cs`, `JvsHelper.cs`, `JvsPackageEmulator.cs`, and `amJvsPipe.cs` as references. For compatibility, the server keeps the names `TeknoParrot_JVS` and `TeknoParrot_JvsState` and the same JVS board identifier. A line-by-line comparison found no copied sections beyond standard .NET and Windows boilerplate.
 
-### Outros componentes da BattlePodGame.dll
+### Other BattlePodGame.dll components
 
-| Componente | Autor | Licença |
+| Component | Author | License |
 |---|---|---|
-| [MinHook](https://github.com/TsudaKageyu/minhook) | Tsuda Kageyu | BSD de 2 cláusulas |
-| Hacker Disassembler Engine | Vyacheslav Patkov | BSD de 2 cláusulas, incluída na do MinHook |
-| injector | LINK/2012 (Denilson das Mercês Amorim) | Permissiva, no início de cada arquivo |
-| Limitador de quadros, via OpenParrot | [ThirteenAG/d3d9-wrapper](https://github.com/ThirteenAG/d3d9-wrapper) | Unlicense |
+| [MinHook](https://github.com/TsudaKageyu/minhook) | Tsuda Kageyu | BSD 2-Clause |
+| Hacker Disassembler Engine | Vyacheslav Patkov | BSD 2-Clause, included with the MinHook license |
+| injector | LINK/2012 (Denilson das Mercês Amorim) | Permissive license at the top of each file |
+| Frame limiter, via OpenParrot | [ThirteenAG/d3d9-wrapper](https://github.com/ThirteenAG/d3d9-wrapper) | Unlicense |
 
-### Licença deste projeto
+### Project license
 
-Todo o repositório é distribuído sob a GPL-3.0, em `LICENSE`. Os componentes de terceiros mantêm os avisos e as licenças originais: `GameDll\LICENSE`, `GameDll\deps\MinHook-LICENSE.txt` e o início de cada arquivo. Quem distribuir os binários deve oferecer também o código-fonte correspondente.
+This repository is distributed under the [GPL-3.0](LICENSE). Third-party components retain their original notices and licenses in `GameDll\LICENSE`, `GameDll\deps\MinHook-LICENSE.txt`, and the headers of individual files. Anyone distributing the binaries must also offer the corresponding source code.
 
-## Avisos legais
+## Legal notices
 
-- Projeto de fã, não oficial e sem fins lucrativos, voltado à preservação e à interoperabilidade. Não tem afiliação, patrocínio ou aprovação das empresas e dos projetos citados.
-- **Star Wars** e todos os nomes, personagens e elementos relacionados são marcas registradas e/ou direitos autorais da Lucasfilm Ltd., empresa da The Walt Disney Company.
-- **Star Wars Battle Pod** é um jogo de arcade desenvolvido e publicado pela Bandai Namco sob licença. Bandai Namco e Namco são marcas de seus respectivos donos.
-- Unreal Engine é marca da Epic Games. Windows, DirectX, Xbox e .NET são marcas da Microsoft. As demais marcas pertencem a seus respectivos donos.
-- O logotipo usado no ícone e no menu, as capturas de tela e a fotografia dos gabinetes pertencem aos respectivos titulares e não são cobertos pela licença deste projeto.
-- Este repositório não inclui o jogo, seus arquivos, chaves ou dados, nem indica onde obtê-los. Use apenas com uma cópia que você tenha o direito de usar.
-- O software é fornecido como está, sem garantia de qualquer tipo.
+- BattlePod is an unofficial, noncommercial fan project focused on preservation and interoperability. It has no affiliation with, sponsorship from, or endorsement by the companies or projects mentioned here.
+- **Star Wars** and all related names, characters, and other elements are trademarks and/or copyrighted works of Lucasfilm Ltd., a subsidiary of The Walt Disney Company.
+- **Star Wars Battle Pod** is an arcade game developed and published under license by Bandai Namco. Bandai Namco and Namco are trademarks of their respective owners.
+- Unreal Engine is a trademark of Epic Games. Windows, DirectX, Xbox, and .NET are trademarks of Microsoft. All other trademarks belong to their respective owners.
+- The logo used in the icon and menu, the screenshots, and the photograph of the arcade cabinets belong to their respective owners and are outside the scope of the project license.
+- This repository includes no game files, keys, data, or instructions on where to obtain them. Use BattlePod only with a copy you have the right to use.
+- The software is provided as is, without warranty of any kind.
