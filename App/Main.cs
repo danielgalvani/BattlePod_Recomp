@@ -39,15 +39,17 @@ static class App
 
             string ini = Path.Combine(root, "Launcher", "teknoparrot.ini");
             var controller = new Controller(ini);
-            var sizes = Resolution.List(System.Windows.Forms.Screen.PrimaryScreen!.Bounds.Size);
-            int size = Resolution.Pick(sizes, Resolution.Load(root));
+            var screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds.Size;
+            var sizes = Resolution.List(screen);
+            int size = Resolution.Pick(sizes, Resolution.Load(root, "Resolution"));
+            int mode = Math.Max(0, Array.IndexOf(Resolution.Modes, Resolution.Load(root, "Mode")));
             if (!args.Contains("--play")) // --play abre o jogo direto, sem o menu
             {
                 string gameExe = Path.Combine(root, "Binaries", "Win64", "SWArcGame-Win64-Shipping.exe");
                 var gpus = Graphics.List();
                 int saved = Graphics.Load(gameExe); // Sem escolha anterior, sugere a de alto desempenho
                 menu = StartMenu.Ask(() => { controller.Read(); return ExitControl.ReadInput(0x1B, controller.Slot); },
-                    [gpus.Select(gpu => gpu.Name).ToList(), sizes], [Math.Max(0, gpus.FindIndex(gpu => gpu.Preference == saved)), size]);
+                    [gpus.Select(gpu => gpu.Name).ToList(), sizes], [Math.Max(0, gpus.FindIndex(gpu => gpu.Preference == saved)), size], mode);
                 if (menu == null) return 0;
                 if (gpus.Count > 1)
                 {
@@ -55,7 +57,8 @@ static class App
                     choice = "Placa escolhida: " + gpus[menu.Selected(0)].Name;
                 }
                 size = menu.Selected(1);
-                Resolution.Save(root, sizes[size]);
+                mode = menu.Mode;
+                Resolution.Save(root, sizes[size], Resolution.Modes[mode]);
             }
 
             // O Gerenciador de Tarefas mostra o nome do arquivo: abre uma cópia idêntica com o nosso nome.
@@ -75,7 +78,10 @@ static class App
             Environment.SetEnvironmentVariable("TP_GAME_WORKING_DIRECTORY", Path.GetDirectoryName(game));
             Environment.SetEnvironmentVariable("BATTLEPOD_SERIAL_LOG", Path.Combine(session, "client.log"));
 
-            Environment.SetEnvironmentVariable("BATTLEPOD_WINDOW", sizes[size]);
+            Environment.SetEnvironmentVariable("BATTLEPOD_MODE", Resolution.Modes[mode]);
+            var (window, render) = Resolution.Apply(Resolution.Modes[mode], sizes[size], screen);
+            Environment.SetEnvironmentVariable("BATTLEPOD_WINDOW", window);
+            Environment.SetEnvironmentVariable("BATTLEPOD_RENDER", render);
             int exitKey = ExitControl.ReadKey(ini);
             Environment.SetEnvironmentVariable("BATTLEPOD_EXIT_KEY", exitKey.ToString()); // A DLL esconde esta tecla do jogo
 
@@ -86,7 +92,7 @@ static class App
             });
             var serving = Task.Run(() => server.Run(TimeSpan.FromSeconds(60)));
             if (choice != null) Write(log, choice);
-            Write(log, "Resolução: " + sizes[size]);
+            Write(log, $"Resolução: {sizes[size]}, tela: {Resolution.Modes[mode]}");
             Write(log, $"Servidor JVS pronto. PID {Environment.ProcessId}");
 
             using var process = GameProcess.Start(game, "", core, message => Write(log, message));

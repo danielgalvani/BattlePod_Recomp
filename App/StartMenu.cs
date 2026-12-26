@@ -15,20 +15,21 @@ sealed class StartMenu : Form
     readonly Stopwatch starting = new();
     static readonly string[] Titles = ["PLACA DE VÍDEO", "RESOLUÇÃO"];
     readonly Rectangle play, close;
-    readonly Rectangle[] boxes;
+    readonly Rectangle[] boxes, radios;
     readonly IReadOnlyList<string>[] options;
     readonly MenuState state;
     readonly float scale;
     Point mouse = new(-1, -1);
     Thread? thread;
 
+    public int Mode => state.Radio;
     public int Selected(int list) => state.Selected(list);
 
-    StartMenu(Rectangle area, Func<PromptInput> read, IReadOnlyList<string>[] options, int[] selected)
+    StartMenu(Rectangle area, Func<PromptInput> read, IReadOnlyList<string>[] options, int[] selected, int mode)
     {
         this.read = read;
         this.options = options;
-        state = new MenuState(options.Select(list => list.Count).ToArray(), selected);
+        state = new MenuState(options.Select(list => list.Count).ToArray(), selected, Resolution.Modes.Length, mode);
         scale = Math.Clamp(area.Height / 1080f, 0.6f, 3f);
         Text = "Battle Pod";
         AutoScaleMode = AutoScaleMode.None;
@@ -36,10 +37,12 @@ sealed class StartMenu : Form
         StartPosition = FormStartPosition.Manual;
         DoubleBuffered = true;
         BackColor = Theme.Background;
-        Size = new Size(S(760), S(680));
+        Size = new Size(S(760), S(750));
         Location = new Point(area.X + (area.Width - Width) / 2, area.Y + (area.Height - Height) / 2);
         boxes = [new Rectangle(S(120), S(228), S(520), S(60)), new Rectangle(S(120), S(338), S(520), S(60))];
-        play = new Rectangle(S(200), S(446), S(360), S(92));
+        int each = S(680) / Resolution.Modes.Length;
+        radios = Resolution.Modes.Select((_, i) => new Rectangle(S(40) + i * each, S(446), each, S(48))).ToArray();
+        play = new Rectangle(S(200), S(524), S(360), S(92));
         close = new Rectangle(Width - S(60), S(12), S(48), S(48));
         timer.Tick += (_, _) => Poll();
         MouseMove += (_, e) =>
@@ -49,7 +52,7 @@ sealed class StartMenu : Form
             int item = ItemAt(e.Location);
             if (item >= 0 && item != state.Highlight) { state.Hover(item); Invalidate(); }
             bool active = !starting.IsRunning && (item >= 0 || close.Contains(e.Location) ||
-                (state.Open < 0 && (play.Contains(e.Location) || (BoxAt(e.Location) is int box and >= 0 && state.CanChoose(box)))));
+                (state.Open < 0 && (RadioAt(e.Location) >= 0 || play.Contains(e.Location) || (BoxAt(e.Location) is int box and >= 0 && state.CanChoose(box)))));
             Cursor = active ? Cursors.Hand : Cursors.Default;
         };
         MouseClick += (_, e) =>
@@ -61,6 +64,7 @@ sealed class StartMenu : Form
                 Invalidate();
             }
             else if (BoxAt(e.Location) is int box and >= 0) { state.OpenList(box); Invalidate(); }
+            else if (RadioAt(e.Location) is int mark and >= 0) { state.SetRadio(mark); Invalidate(); }
             else if (play.Contains(e.Location)) Begin();
             else if (close.Contains(e.Location)) Close();
         };
@@ -72,6 +76,7 @@ sealed class StartMenu : Form
     // Item da lista aberta
     Rectangle Item(int index) => new(boxes[state.Open].X, boxes[state.Open].Bottom + index * S(44), boxes[state.Open].Width, S(44));
 
+    int RadioAt(Point point) => Array.FindIndex(radios, radio => radio.Contains(point));
     int BoxAt(Point point) => Array.FindIndex(boxes, box => box.Contains(point));
 
     int ItemAt(Point point)
@@ -86,11 +91,11 @@ sealed class StartMenu : Form
     {
         if (starting.IsRunning) { WaitForGame(); return; }
         if (ActiveForm != this) { state.Forget(); return; }
-        var shown = (state.Open, state.Focus, state.Highlight);
+        var shown = (state.Open, state.Focus, state.Highlight, state.Radio);
         var action = state.Update(read());
         if (action == MenuAction.Close) Close();
         else if (action == MenuAction.Start) Begin();
-        else if (shown != (state.Open, state.Focus, state.Highlight)) Invalidate();
+        else if (shown != (state.Open, state.Focus, state.Highlight, state.Radio)) Invalidate();
     }
 
     void Begin()
@@ -152,14 +157,32 @@ sealed class StartMenu : Form
                 g.DrawString(state.Open == i ? "▲" : "▼", hint, focused ? Brushes.Black : accent,
                     new RectangleF(box.Right - S(56), box.Y, S(48), box.Height), center);
         }
-        bool onPlay = !busy && state.Focus == state.Lists;
+        g.DrawString("TELA", hint, muted, new RectangleF(0, S(412), Width, S(32)), center);
+        bool onRadios = state.Focus == state.Radios && !busy;
+        for (int i = 0; i < radios.Length; i++)
+        {
+            // Bolinha e texto centralizados no espaço da opção.
+            var box = radios[i];
+            string text = Resolution.ModeNames[i];
+            float dot = S(22), gap = S(10), textWidth = g.MeasureString(text, option).Width;
+            float x = box.X + (box.Width - dot - gap - textWidth) / 2, y = box.Y + (box.Height - dot) / 2f;
+            bool marked = i == state.Radio;
+            using var ring = new Pen(marked && !busy ? Theme.Accent : Theme.Muted, S(2));
+            g.DrawEllipse(ring, x, y, dot, dot);
+            if (marked) g.FillEllipse(busy ? muted : accent, x + S(6), y + S(6), dot - S(12), dot - S(12));
+            g.DrawString(text, option, marked && onRadios ? accent : Brushes.White,
+                new RectangleF(x + dot + gap, box.Y, textWidth + S(4), box.Height), left);
+        }
+        if (onRadios) g.DrawRectangle(border, S(40), S(442), S(680), S(56));
+        bool onPlay = !busy && state.Focus == state.Play;
         g.FillRectangle(onPlay ? accent : panel, play);
         g.DrawString(busy ? "Iniciando..." : "Iniciar jogo", label, onPlay ? Brushes.Black : Brushes.White, play, center);
         if (busy) return;
         g.DrawString("×", label, muted, close, center);
         string keys = state.Open >= 0 ? "▲ ▼ escolher     Enter / A confirmar     Esc / B voltar"
-            : state.AnyChoice ? "▲ ▼ mover     Enter / A selecionar     Esc / B fechar" : "Enter / A iniciar     Esc / B fechar";
-        g.DrawString(keys, hint, muted, new RectangleF(0, S(620), Width, S(40)), center);
+            : onRadios ? "◄ ► escolher     ▲ ▼ mover     Esc / B fechar"
+            : "▲ ▼ mover     Enter / A selecionar     Esc / B fechar";
+        g.DrawString(keys, hint, muted, new RectangleF(0, S(690), Width, S(40)), center);
         if (state.Open < 0) return;
         var items = options[state.Open];
         for (int i = 0; i < items.Count; i++) Row(Item(i), items[i], i == state.Highlight);
@@ -169,7 +192,7 @@ sealed class StartMenu : Form
     protected override void Dispose(bool disposing) { if (disposing) timer.Dispose(); base.Dispose(disposing); }
 
     // Retorna quando o usuário inicia o jogo (a janela continua aberta) ou null se ele fechar o menu.
-    public static StartMenu? Ask(Func<PromptInput> read, IReadOnlyList<string>[] options, int[] selected)
+    public static StartMenu? Ask(Func<PromptInput> read, IReadOnlyList<string>[] options, int[] selected, int mode)
     {
         var ready = new TaskCompletionSource<StartMenu>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -177,7 +200,7 @@ sealed class StartMenu : Form
             StartMenu? form = null;
             try
             {
-                form = new StartMenu(Screen.PrimaryScreen!.WorkingArea, read, options, selected);
+                form = new StartMenu(Screen.PrimaryScreen!.WorkingArea, read, options, selected, mode);
                 ready.SetResult(form);
                 Application.Run(form);
             }
@@ -202,8 +225,9 @@ sealed class StartMenu : Form
     public static void Save(string path, bool busy, int open, params string[] gpus)
     {
         using var form = new StartMenu(new Rectangle(0, 0, 1920, 1080), () => default,
-            [gpus, Resolution.List(new Size(2560, 1600))], [0, 2]);
-        if (open >= 0) form.state.OpenList(open);
+            [gpus, Resolution.List(new Size(2560, 1600))], [0, 2], 1);
+        if (open == 2) form.state.SetRadio(1);
+        else if (open >= 0) form.state.OpenList(open);
         if (busy) form.starting.Start();
         using var image = new Bitmap(form.Width, form.Height);
         form.DrawToBitmap(image, new Rectangle(Point.Empty, form.Size));

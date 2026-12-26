@@ -55,6 +55,7 @@ static class SelfTest
         StartMenu.Save(Path.Combine(images, "menu.png"), false, -1, "Placa de vídeo dedicada", "Placa de vídeo integrada");
         StartMenu.Save(Path.Combine(images, "menu-lista.png"), false, 0, "Placa de vídeo dedicada", "Placa de vídeo integrada");
         StartMenu.Save(Path.Combine(images, "menu-resolucao.png"), false, 1, "Placa de vídeo dedicada", "Placa de vídeo integrada");
+        StartMenu.Save(Path.Combine(images, "menu-tela.png"), false, 2, "Placa de vídeo dedicada", "Placa de vídeo integrada");
         StartMenu.Save(Path.Combine(images, "menu-uma-placa.png"), false, -1, "Placa de vídeo integrada");
         StartMenu.Save(Path.Combine(images, "menu-iniciando.png"), true, -1, "Placa de vídeo dedicada", "Placa de vídeo integrada");
         ExitPrompt.Save(Path.Combine(images, "prompt.png"), false);
@@ -66,27 +67,36 @@ static class SelfTest
         PromptInput none = default, confirm = new(Confirm: true), cancel = new(Cancel: true), up = new(Up: true), down = new(Down: true);
         void Expect(MenuAction action, int selected, int gpus, params PromptInput[] steps)
         {
-            var state = new MenuState([gpus], [0]);
+            var state = new MenuState([gpus], [0], 2, 0);
             var last = MenuAction.None;
             foreach (var step in steps) { state.Update(none); last = state.Update(step); }
             if (last != action || state.Selected(0) != selected) throw new InvalidDataException("Menu inicial");
         }
         Expect(MenuAction.Start, 0, 2, confirm);                               // Começa no botão
         Expect(MenuAction.Close, 0, 2, cancel);
-        Expect(MenuAction.Start, 1, 2, up, confirm, down, confirm, down, confirm); // Troca a placa e inicia
-        Expect(MenuAction.None, 0, 2, up, confirm, down, cancel);              // Esc na lista não troca nem fecha
-        Expect(MenuAction.None, 1, 2, up, confirm, down, down, down, confirm); // Não passa do fim
-        Expect(MenuAction.Start, 0, 1, up, confirm);                           // Com uma placa não há lista
-        Expect(MenuAction.Start, 0, 0, up, confirm);
-        var two = new MenuState([1, 4], [0, 2]); // Uma placa: sobe só até a resolução
-        foreach (var step in new[] { up, up, confirm, down, confirm, down }) { two.Update(none); two.Update(step); }
+        Expect(MenuAction.Start, 1, 2, up, up, confirm, down, confirm, down, down, confirm); // Troca a placa e inicia
+        Expect(MenuAction.None, 0, 2, up, up, confirm, down, cancel);              // Esc na lista não troca nem fecha
+        Expect(MenuAction.None, 1, 2, up, up, confirm, down, down, down, confirm); // Não passa do fim
+        Expect(MenuAction.Start, 0, 1, up, up, down, confirm);                           // Com uma placa não há lista
+        Expect(MenuAction.Start, 0, 0, up, up, down, confirm);
+        var two = new MenuState([1, 4], [0, 2], 2, 0); // Uma placa: sobe só até a resolução
+        foreach (var step in new[] { up, up, up, confirm, down, confirm, down, down }) { two.Update(none); two.Update(step); }
         two.Update(none);
         if (two.Selected(1) != 3 || two.Selected(0) != 0 || two.Update(confirm) != MenuAction.Start) throw new InvalidDataException("Lista de resolução");
+        var modes = new MenuState([1], [0], 3, 0); // Esquerda/direita só na linha das opções
+        PromptInput left = new(Left: true), right = new(Right: true);
+        foreach (var (step, radio) in new[] { (right, 0), (up, 0), (right, 1), (right, 2), (right, 2), (left, 1), (confirm, 2), (confirm, 0) })
+        {
+            modes.Update(none);
+            if (modes.Update(step) != MenuAction.None || modes.Radio != radio) throw new InvalidDataException("Modo de tela");
+        }
+        if (Resolution.Apply("borderless", "1280x720", new(2560, 1600)) != ("2560x1600", "1280x720") ||
+            Resolution.Apply("windowed", "1280x720", new(2560, 1600)) != ("1280x720", null)) throw new InvalidDataException("Tamanhos do modo");
         var sizes = Resolution.List(new(2560, 1600));
         if (sizes.Count != 4 || sizes[^1] != "2560x1440" || Resolution.Pick(sizes, null) != 2 || Resolution.Pick(sizes, "2560x1440") != 3 ||
             Resolution.Pick(sizes, "3840x2160") != 2 || Resolution.Pick(Resolution.List(new(1366, 768)), null) != 0 || Resolution.List(new(800, 600)).Count != 1)
             throw new InvalidDataException("Resoluções");
-        var held = new MenuState([2], [0]);
+        var held = new MenuState([2], [0], 2, 0);
         if (held.Update(confirm) != MenuAction.None) throw new InvalidDataException("Botão já pressionado");
         if (Graphics.Merge(null, 2) != "GpuPreference=2;" || Graphics.Parse("A=1;GpuPreference=1;") != 1 || Graphics.Parse(null) != 0 ||
             Graphics.Merge("SwapEffectUpgradeEnable=1;SpecificAdapter=1&2&3;GpuPreference=2;", 1) != "SwapEffectUpgradeEnable=1;GpuPreference=1;")

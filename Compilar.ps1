@@ -17,7 +17,7 @@ $cmd = @(
         'Main.cpp', 'PE.cpp', 'Functions\FpsLimiter.cpp', 'Functions\WindowedDx9.cpp', 'Functions\WindowedDxgi.cpp', 'Functions\Ring_amLib\amJvs.cpp'
         'Functions\Games\ES3X\StarWars.cpp', 'Functions\Games\TypeX2\DirectInputWrapper.cpp', 'Utility\ES3XLauncherHook.cpp', 'Utility\InitFunction.cpp', 'Utility\Utils.cpp'
     ).ForEach({ "GameDll\src\$_" }) -join ' ')
-    'link /nologo /DLL /OPT:REF /OPT:ICF /OUT:bin\BattlePodGame.dll /IMPLIB:bin\gamedll\BattlePodGame.lib bin\gamedll\*.obj bin\tests\BattlePodIO.lib user32.lib advapi32.lib shell32.lib'
+    'link /nologo /DLL /OPT:REF /OPT:ICF /OUT:bin\BattlePodGame.dll /IMPLIB:bin\gamedll\BattlePodGame.lib bin\gamedll\*.obj bin\tests\BattlePodIO.lib user32.lib advapi32.lib shell32.lib gdi32.lib'
 ) -join ' && '
 $oldHome = $env:DOTNET_CLI_HOME; $oldAppData = $env:APPDATA
 Push-Location $PSScriptRoot

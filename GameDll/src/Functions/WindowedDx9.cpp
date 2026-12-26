@@ -84,10 +84,56 @@ static HRESULT WINAPI SetTextureWrap(IDirect3DDevice9* self, DWORD Stage, IDirec
 	return g_oldSetTexture(self, Stage, pTexture);
 }
 
+// BattlePod: em "borderless" a janela cobre a tela. A imagem fica centralizada em 16:9, com faixas pretas.
+void Trace(const char* text);
+static bool Borderless = false;
+
+static HRESULT PresentCentered(IDirect3DDevice9* self, CONST RECT* source, CONST RECT* dest, HWND window, CONST RGNDATA* dirty)
+{
+	HWND target = window;
+	if (!target)
+	{
+		D3DDEVICE_CREATION_PARAMETERS created = {};
+		self->lpVtbl->GetCreationParameters(self, &created);
+		target = created.hFocusWindow;
+	}
+	RECT client = {};
+	GetClientRect(target, &client);
+	static LONG tracedWidth = 0;
+	if (tracedWidth != client.right)
+	{
+		tracedWidth = client.right;
+		char text[200];
+		sprintf_s(text, "video Present janela=%ldx%ld origem=%ld,%ld,%ld,%ld destino=%ld,%ld,%ld,%ld", client.right, client.bottom,
+			source ? source->left : -1, source ? source->top : -1, source ? source->right : -1, source ? source->bottom : -1,
+			dest ? dest->left : -1, dest ? dest->top : -1, dest ? dest->right : -1, dest ? dest->bottom : -1);
+		Trace(text);
+	}
+	const LONG width = min(client.right, client.bottom * 16 / 9), height = min(client.bottom, client.right * 9 / 16);
+	if (!width || !height || (width >= client.right - 1 && height >= client.bottom - 1))
+		return g_oldPresent(self, source, dest, window, dirty);
+	RECT image;
+	image.left = (client.right - width) / 2;
+	image.top = (client.bottom - height) / 2;
+	image.right = image.left + width;
+	image.bottom = image.top + height;
+	const HRESULT result = g_oldPresent(self, source, &image, window, dirty);
+	if (HDC dc = GetDC(target))
+	{
+		ExcludeClipRect(dc, image.left, image.top, image.right, image.bottom);
+		PatBlt(dc, 0, 0, client.right, client.bottom, BLACKNESS);
+		ReleaseDC(target, dc);
+	}
+	return result;
+}
+
 static HRESULT WINAPI PresentWrap(IDirect3DDevice9* self, CONST RECT* pSourceRect, CONST RECT* pDestRect, HWND hDestWindowOverride, CONST RGNDATA* pDirtyRegion)
 {
 	if (FpsLimiterEnable)
 		FpsLimiter();
+
+	if (Borderless)
+		return PresentCentered(self, pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion);
 
 	return g_oldPresent(self, pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion);
 }
@@ -124,14 +170,13 @@ static void SanitizeCrazySpeedPresentationParameters(D3DPRESENT_PARAMETERS* pPre
 }
 
 // BattlePod: registra a resolução em que o jogo realmente desenha.
-void Trace(const char* text);
 static void TraceBackBuffer(const char* origin, const D3DPRESENT_PARAMETERS* p, HRESULT result)
 {
 	RECT client = {};
 	if (p->hDeviceWindow) GetClientRect(p->hDeviceWindow, &client);
 	char text[160];
-	sprintf_s(text, "video %s %ux%u janela=%ldx%ld hr=%08lX", origin, p->BackBufferWidth, p->BackBufferHeight,
-		client.right, client.bottom, result);
+	sprintf_s(text, "video %s %ux%u janela=%ldx%ld efeito=%d hr=%08lX", origin, p->BackBufferWidth, p->BackBufferHeight,
+		client.right, client.bottom, p->SwapEffect, result);
 	Trace(text);
 }
 
@@ -189,7 +234,7 @@ static HRESULT WINAPI CreateDeviceWrap(IDirect3D9* self, UINT Adapter, D3DDEVTYP
 			g_oldReset = (old1) ? old1 : g_oldReset;
 		}
 
-		if (FpsLimiterEnable)
+		if (FpsLimiterEnable || Borderless)
 		{
 			auto old2 = HookVtableFunction(&(*ppReturnedDeviceInterface)->lpVtbl->Present, PresentWrap);
 			g_oldPresent = (old2) ? old2 : g_oldPresent;
@@ -235,6 +280,10 @@ static InitFunction initFunc([]()
 		// This will fix the rearview mirror being fully white
 		TextureFixEnable = true;
 	}
+
+	char mode[16];
+	const DWORD modeLength = GetEnvironmentVariableA("BATTLEPOD_MODE", mode, sizeof(mode));
+	Borderless = modeLength && modeLength < sizeof(mode) && strcmp(mode, "borderless") == 0;
 
 	// Make local variables for speed
 	Windowed = ToBool(config["General"]["Windowed"]);
