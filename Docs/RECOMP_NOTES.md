@@ -1,8 +1,19 @@
 # Star Wars Battle Pod — notas de continuidade
 
-## Estado em 26/12/2026 — caminho 1 executado
+## Estado atual (26/12/2026)
 
-Usar **`BattlePod.exe`** com a BattlePodGame.dll (padrão) como referência para os próximos testes. O modo Local continua disponível. As seções abaixo são histórico, inclusive os planos de 23 e 24/12.
+- **Como jogar:** `BattlePod.exe`, na pasta do jogo. Não usa o TeknoParrot nem nada do D:.
+- **Código:** `<Projetos>\BattlePod_Recomp`. Compilar, testar e instalar com `Instalar.ps1`.
+- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 4):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão e pausa com Esc.
+- **Escolhas do menu:** resolução, modo de tela e câmera ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows.
+- **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos pode ir direto na `main`.
+- **Versão japonesa do jogo:** resolução, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.
+
+As próximas seções detalham cada parte. As marcadas como histórico descrevem etapas superadas. De "Objetivo" até o fim, tudo é anterior ao `BattlePod.exe`: continuam valendo os "Cuidados", o protocolo JVS e o mapa dos controles.
+
+## Histórico: caminho 1, modo Local (26/12/2026)
+
+Etapa anterior ao `BattlePod.exe`. O modo Local continua disponível para comparação.
 
 - O modo Local repete o ClientIO, mas passa `-TeknoParrotRoot Runtime` ao Live. O loader fica em `Runtime\openparrotx64\OpenParrotLoader64.exe`, cópia idêntica à do D:, e o script confere o SHA-256 antes de iniciar.
 - `bngrw.dll`, `iDmacDrv64.dll` e a `OpenParrot64.dll` do D: não foram copiadas. O jogo funcionou sem elas em Runtime.
@@ -14,7 +25,7 @@ Usar **`BattlePod.exe`** com a BattlePodGame.dll (padrão) como referência para
 - Limites: a captura cobre só eventos de arquivos e processos, em uma sessão de 3 minutos. Não houve teste com o D: desconectado. Os modos Live, ClientIO e Standalone continuam usando o loader do D:.
 - O `procmonc64` só publica o PML no fim da captura.
 
-### Loader compilado do clone local
+### Histórico: loader compilado do clone local
 
 - `BattlePodStandalone\Build-Loader.ps1` compila o clone (commit fc8ba63) em `BattlePodStandalone\Loader\bin`, sem alterar o clone nem Runtime. Executável de 334.336 bytes, com as mesmas quatro dependências estáticas da referência.
 - `Start-BattlePod-Compilado.ps1` usa esse loader. O modo Local e o loader de Runtime ficam preservados para retorno em caso de regressão.
@@ -23,20 +34,22 @@ Usar **`BattlePod.exe`** com a BattlePodGame.dll (padrão) como referência para
 - Falha do RemoteThread em 26/12/2026: `Failed to find KERNEL32.DLL in target process` e `Error 2b`. O loader cria o RSLauncher suspenso e procura kernel32.dll na lista de módulos do processo, mas ela ainda não aparece ali. A busca foi introduzida em 30/07/2026 (e9ec1d1). Antes, o código usava direto o endereço local de LoadLibraryW. A alternativa para esse caso existe só no x86. O loader encerra o RSLauncher ao falhar, e o jogo não chega a abrir.
 - Primeiro teste, EntryPoint, 26/12/2026: conexão JVS em 16 s, COM3 aberta, XInput no slot 0, OpenParrot64.dll e BattlePodIO.dll carregadas no RSLauncher e no jogo, sem módulos do D:. O usuário confirmou o jogo funcionando com o loader compilado. Referência com hashes em `BattlePodStandalone\Baseline\Compilado-20261226`, incluindo o fonte do loader.
 
+## Como cada parte funciona
+
 ### BattlePod.exe: inicializador próprio
 
 - Objetivo combinado: port nativo independente. Recompilação estática descartada, porque o jogo já é um executável Windows x64.
 - `BattlePod.exe`, na pasta do jogo, reúne o servidor JVS e a abertura do jogo em um processo. Não usa o OpenParrotLoader64 nem o servidor Live separado. Requer o .NET 8 instalado.
-- Fontes em `BattlePodStandalone\App`. `Build-App.ps1` compila, roda o autoteste sem abrir o jogo e só então copia o executável. Reaproveita `Controls.cs`, `NativeTransport.cs` e as DLLs de `ClientIO\bin`. `Respond` e `Encode` são cópias de `JvsStandalone\Program.cs`: mudanças no protocolo precisam ir para os dois.
+- Fontes em `App`, neste repositório. No início ficavam em `BattlePodStandalone\App`, compilados por `Build-App.ps1`, que reaproveitava `Controls.cs`, `NativeTransport.cs` e as DLLs de `ClientIO\bin`. `Respond` e `Encode` são cópias de `JvsStandalone\Program.cs`: mudanças no protocolo precisam ir para os dois.
 - Método EntryPoint: cria o RSLauncher suspenso, espera o ponto de entrada, carrega a DLL na thread principal, restaura o contexto e libera o processo.
 - Logs por sessão em `BattlePodStandalone\App\logs`: `launcher.log`, `jvs.log` e `client.log`. Falhas também aparecem em uma janela.
 - Primeiro teste em 26/12/2026: conexão em 12 s, COM3 aberta, XInput no slot 0, DLLs carregadas no RSLauncher e no jogo, sem módulos do D:. O usuário confirmou que o jogo funciona.
-- Fechamento: o jogo não tem opção de sair. `ExitControl.cs` encerra com a tecla `ExitKey` do `teknoparrot.ini` (Esc), só com o jogo em foco (ver a ressalva sobre a OpenParrot64.dll na seção da DLL própria), e com `BattlePod.exe --close`. Pedia o fechamento normal da janela e forçava após 3 s (comportamento atual em "Confirmação de saída"). Esc confirmado pelo usuário: jogo fechado em cerca de 1 s, sem processos restantes. O atalho Back+Start foi testado pelo usuário, não funcionou e foi removido a pedido dele: manter só o Esc.
+- Fechamento: o jogo não tem opção de sair. `ExitControl.cs` encerra com a tecla `ExitKey` do `teknoparrot.ini` (Esc), só com o jogo em foco (ver a ressalva sobre a OpenParrot64.dll na seção da DLL própria), e com `BattlePod.exe --close`. Pedia o fechamento normal da janela e forçava após 3 s (comportamento atual em "Tela de saída"). Esc confirmado pelo usuário: jogo fechado em cerca de 1 s, sem processos restantes. O atalho Back+Start foi testado pelo usuário, não funcionou e foi removido a pedido dele: manter só o Esc.
 - Referência com hashes em `BattlePodStandalone\Baseline\App-20261226`.
 
-### Confirmação de saída
+### Tela de saída
 
-- Esc com o jogo em foco abre "Deseja sair do jogo?" por cima do jogo, sem tirar o foco (`ExitPrompt.cs`). Esquerda e direita (setas, direcional ou analógico esquerdo) escolhem entre Sair e Continuar; a opção selecionada fica amarela. Enter ou A confirma; Esc ou B volta ao jogo. Abre sempre em Continuar. O `launcher.log` registra o motivo de cada resposta. Cancela sozinha após 20 s ou ao trocar de janela. O jogo não pausa, mas recebe comandos neutros do controle enquanto ela está aberta. `BattlePod.exe --close` fecha sem perguntar.
+- Esc com o jogo em foco pausa e abre "Jogo pausado" por cima do jogo, sem tirar o foco (`ExitPrompt.cs`). Esquerda e direita (setas, direcional ou analógico esquerdo) escolhem entre Sair e Continuar; a opção selecionada fica amarela. Enter ou A confirma; Esc ou B volta ao jogo. Abre sempre em Continuar. O `launcher.log` registra o motivo de cada resposta. O jogo recebe comandos neutros do controle enquanto ela está aberta. Até a pausa existir, a tela perguntava "Deseja sair do jogo?", cancelava sozinha após 20 s ou ao trocar de janela, e o jogo seguia rodando atrás. `BattlePod.exe --close` fecha sem perguntar.
 - Primeira tentativa, 26/12/2026: falhou. O jogo também reage ao Esc e fechou; o RSLauncher o reabriu; o servidor JVS atendia só uma conexão, e o jogo reaberto recebeu o erro 231 (pipe ocupado) e mostrou erro de PCB.
 - Correções: a BattlePodGame.dll retira a tecla de saída das mensagens do jogo e do RSLauncher (variável `BATTLEPOD_EXIT_KEY`, definida pelo `BattlePod.exe`); o servidor JVS aceita nova conexão quando o jogo é reaberto; ao sair, o RSLauncher é encerrado antes do jogo, para não reabri-lo. O jogo tem até 8 s para fechar antes de ser forçado.
 - Com `--openparrot` a tecla não é filtrada: o Esc continua fechando o jogo direto.
@@ -55,7 +68,7 @@ Usar **`BattlePod.exe`** com a BattlePodGame.dll (padrão) como referência para
 - O usuário decidiu manter a janela do RSLauncher visível. Em 26/12/2026 o título passou a ser "BattlePodLauncher": a BattlePodGame.dll troca o texto em `CreateWindowExW` (`src\Main.cpp`). A classe da janela continua RSLauncher. Título confirmado pelo usuário (referência `Baseline\Titulo-20261226`).
 - Teste automático no jogo real: título novo, conexão em 12 s e fechamento normal em cerca de 1 s.
 - Nome no Gerenciador de Tarefas: o RSLauncher.exe não tem descrição interna, então vale o nome do arquivo. O `BattlePod.exe` abre `Launcher\BattlePodLauncher.exe`, cópia idêntica que ele mesmo cria ou refaz se estiver diferente do original. O RSLauncher.exe não foi alterado e precisa continuar na pasta. `--openparrot` e os scripts antigos usam o nome original; esses scripts só detectam o launcher novo pelo processo do jogo.
-- Cuidado com ajustes do Windows por nome de arquivo: o registro tem `HIGHDPIAWARE` só para o RSLauncher.exe. Sem ele a janela do jogo muda de tamanho. O `BattlePod.exe` agora define `__COMPAT_LAYER=HighDpiAware`, sem mexer no registro. Detalhes em "Resolução: como funciona".
+- Cuidado com ajustes do Windows por nome de arquivo: o registro tem `HIGHDPIAWARE` só para o RSLauncher.exe. Sem ele a janela do jogo muda de tamanho. O `BattlePod.exe` agora define `__COMPAT_LAYER=HighDpiAware`, sem mexer no registro. Detalhes em "Histórico: medições antes da escolha da resolução".
 
 ### Modo de tela
 
@@ -74,14 +87,14 @@ Usar **`BattlePod.exe`** com a BattlePodGame.dll (padrão) como referência para
 - Segundo item do menu, na branch `resolucao` (26/12/2026). Lista só tamanhos 16:9 que cabem na tela, de 1280x720 a 3840x2160; o padrão continua 1920x1080. A escolha fica em `BattlePod.ini`, ao lado do `BattlePod.exe`, e também vale com `--play`. Código em `App\Resolution.cs`.
 - **O jogo tem dois tamanhos separados.** A janela era sempre 1920x1080. O desenho é feito em 3520x1980 e reduzido para a janela, o que melhora a imagem e pesa mais na placa.
 - **Origem.** Função `SWArcGame+9F8F60`, chamada por script cerca de 1 s após a abertura e de novo antes da demonstração: guarda o tamanho do desenho em `+14FF6B0` e `+14FF6B4` e chama a troca de tamanho (`+9DEC50`) com 1920 e 1080 fixos no código. Retorno da chamada em `+9F904D`.
-- **Solução.** `ResizeHook` em `StarWars.cpp` altera só essa chamada: `BATTLEPOD_WINDOW` (janela, definida pelo menu) e `BATTLEPOD_RENDER` (desenho, opcional e ainda sem item no menu). Vale só para a versão do jogo usada aqui; a japonesa tem outros endereços. Não atua com `Borderless Fullscreen=1`.
+- **Solução.** `ResizeHook` em `StarWars.cpp` altera só essa chamada: `BATTLEPOD_WINDOW` (janela, definida pelo menu) e `BATTLEPOD_RENDER` (desenho; nos modos Borderless e Full screen é a resolução do menu, e no Windowed fica o original do jogo). Vale só para a versão do jogo usada aqui; a japonesa tem outros endereços. Não atua com `Borderless Fullscreen=1`.
 - `ResX=`/`ResY=` na linha de comando funciona, mas só até o script trocar o tamanho. Por isso não é usado.
 - O jogo grava o último tamanho em `Documentos\My Games\UnrealEngine3\...\SWArcSystemSettings.ini` e o usa só no primeiro segundo da abertura seguinte.
 - Medido no jogo real: janelas de 1280x720, 1920x1080 e 2560x1440 corretas; em 1920x1080 e 2560x1440, demonstração 3D completa e na proporção certa. Desenho reduzido para 1920x1080 também funciona, mas o uso da Intel ficou parecido (cerca de 90%); os quadros por segundo não foram medidos.
 - O `client.log` registra `video CreateDevice/Reset` (tamanho do desenho pedido ao DirectX) e `resolucao original`.
 - O usuário testou e confirmou em 26/12/2026.
 
-### Resolução: como funciona (base para o próximo passo)
+### Histórico: medições antes da escolha da resolução
 
 Texto anterior à implementação, mantido como histórico. Ver "Escolha da resolução".
 
@@ -111,7 +124,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 
 ### Menu inicial
 
-- `BattlePod.exe` abre uma tela própria (`App\StartMenu.cs`) antes do jogo. A pedido do usuário, por enquanto só tem o botão "Iniciar jogo". Enter, A ou clique inicia; Esc, B ou × fecha sem abrir nada.
+- `BattlePod.exe` abre uma tela própria (`App\StartMenu.cs`) antes do jogo. Tem a placa de vídeo, a resolução, os três modos de tela e o botão "Iniciar jogo". Enter, A ou clique confirma; Esc, B ou × fecha sem abrir nada.
 - Depois de iniciar, mostra "Iniciando..." e some quando a janela do jogo aparece, passando o foco para ele. O launcher só abre depois do botão.
 - `BattlePod.exe --play` pula o menu, para atalhos. `--quiet` só esconde as janelas de erro.
 - Cores comuns às janelas em `App\Theme.cs` (preto, cinza e amarelo).
@@ -146,24 +159,28 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
 - Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
 - Antes de tornar público: revisar o que a GameDll traz do OpenParrot.
-- Próxima melhoria: resolução como próxima opção do menu, depois da placa de vídeo (ver "Resolução: como funciona"). Em aberto: ao sair do jogo, voltar para o menu ou fechar tudo, como hoje.
+- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera) e 4 (pausa). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
 
-### Ideias para o futuro
+### Ideias em aberto
 
-- Pedido do usuário em 26/12/2026: menu de opções. A base é o menu inicial do `BattlePod.exe`; a resolução é candidata a primeira opção.
+Nenhuma foi iniciada.
 
+- Pausar também pelo controle. O Start já é um comando do jogo.
+- Ao sair do jogo, voltar ao menu inicial em vez de fechar tudo.
+- Opção de qualidade (tamanho do desenho) no modo Windowed.
+- Criar os PRs pela linha de comando (`gh`). O usuário prefere fazê-los por enquanto.
 ### BattlePodGame.dll: DLL própria
 
-- Objetivo do usuário: ter uma DLL própria como base para melhorias. Fontes em `BattlePodStandalone\GameDll`, com cópia própria dos arquivos usados e licença GPL-3.0 (`LICENSE`, `NOTICE.md`). O clone do OpenParrot não foi alterado. Compilar com `Build-GameDll.cmd`.
+- Objetivo do usuário: ter uma DLL própria como base para melhorias. Fontes em `GameDll`, neste repositório, com cópia própria dos arquivos usados e licença GPL-3.0 (`LICENSE`, `NOTICE.md`). O clone do OpenParrot não foi alterado. Compilada pelo `Compilar.ps1`. No início ficava em `BattlePodStandalone\GameDll`, com `Build-GameDll.cmd`.
 - Tem 506.880 bytes, contra 927.744 da OpenParrot64.dll. Reconhece só os executáveis do Star Wars e não altera outros programas.
 - Módulos globais do OpenParrot que agem neste jogo e foram mantidos: COM3 (`amJvs.cpp`), modo janela em DirectX 9 e DXGI, e bloqueio do DirectInput. `src\Main.cpp` substitui a entrada, a identificação do jogo e o módulo global.
 - A OpenParrot64.dll tem uma thread própria que lê Esc e Pause sem verificar o foco e encerra o jogo com taskkill. Com ela, Esc em outro programa também pode fechar a partida. A DLL nova não inclui essa thread: o fechamento fica só no `BattlePod.exe`, e a tecla Pause deixa de funcionar.
 - É o padrão do `BattlePod.exe`. `BattlePod.exe --openparrot` usa a OpenParrot64.dll, para comparação.
 - Primeiro teste em 26/12/2026: conexão em 12 s, COM3 aberta, XInput no slot 0 e só as DLLs próprias carregadas nos dois processos. O usuário confirmou o jogo, e o Esc fechou normalmente. Som confirmado. Esc com outro programa em foco não fecha o jogo; com o jogo em foco, fecha.
 
-Referência com hashes em `BattlePodStandalone\Baseline\GameDll-20261226`. Essa cópia é anterior à confirmação de saída. Referência atual: `BattlePodStandalone\Baseline\Menu-20261226`.
+Referência com hashes em `BattlePodStandalone\Baseline\GameDll-20261226`. Essa cópia é anterior à confirmação de saída. A última cópia em `Baseline` é `Menu-20261226`; desde então, a referência é o histórico do Git.
 
-## Retomada em 24/12/2026 — caminho 1 aprovado
+## Histórico: retomada em 24/12/2026 — caminho 1 aprovado
 
 Sessão encerrada em 23/12/2026. O usuário confirmou jogo e controles nas três versões. Usar **ClientIO** como referência para o próximo teste. As seções abaixo desta retomada registram o histórico, inclusive pendências que já foram resolvidas.
 
@@ -181,7 +198,7 @@ Os forks [ProjectAsakura/OpenParrot](https://github.com/ProjectAsakura/OpenParro
 
 Primeiro validar o caminho 1 com o binário conhecido para isolar o efeito da mudança de pasta. Depois, avaliar uma compilação separada do clone local e comparar seu comportamento com o binário de referência usando o mesmo ClientIO. Ainda não compilamos nem testamos esse loader. A equivalência com o executável do D: permanece em aberto.
 
-### Próxima sessão — retirar a dependência do D: mantendo o loader
+### Histórico: retirar a dependência do D: mantendo o loader
 
 O caminho 1 foi escolhido e ainda não foi executado. O caminho 2, eliminar o próprio loader, fica para outra etapa. Adiar também novos cortes na DLL até validar a mudança de pasta.
 
