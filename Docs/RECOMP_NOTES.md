@@ -4,8 +4,10 @@
 
 - **Como jogar:** `BattlePod.exe`, na pasta do jogo. Não usa o TeknoParrot nem nada do D:.
 - **Código:** `<Projetos>\BattlePod_Recomp`. Compilar, testar e instalar com `Instalar.ps1`.
-- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 8):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas, fim do uso do `teknoparrot.ini`, troca de botões e inversões pelo menu, ícone, logotipo, aviso de marcas, tela de instalação do jogo e release (`Publicar.ps1`), versão do programa no menu.
+- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 9):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas, fim do uso do `teknoparrot.ini`, troca de botões e inversões pelo menu, ícone, logotipo, aviso de marcas, tela de instalação do jogo e release (`Publicar.ps1`), versão do programa no menu.
 - **Versão do jogo:** 1.00 (2014), com as 5 fases originais. Ver "Versão do jogo e montagem do zero".
+- **Release 0.9.0:** publicada pelo usuário em 26/12/2026 (tag `v0.9.0`, commit `c0bd352`). O repositório é privado: só quem tem acesso a ele baixa.
+- **Próximo passo combinado:** avaliar a versão 1.10 do jogo. O usuário vai colocar o zip em `<Projetos>\Battle Pod 1.10 limpo`. Começar comparando com a 1.00 (zip em `<Projetos>\Battle Pod 1.00 limpo`), sem abrir o jogo, para ver o que mudou nos executáveis e quais endereços da GameDll precisam ser localizados de novo.
 - **Escolhas do menu:** ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows. `Camera` está no mesmo arquivo, sem item no menu.
 - **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos pode ir direto na `main`.
 - **Versão japonesa do jogo:** resolução, opções do jogo, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.
@@ -40,7 +42,7 @@ Etapa anterior ao `BattlePod.exe`. O modo Local continua disponível para compar
 ### BattlePod.exe: inicializador próprio
 
 - Objetivo combinado: port nativo independente. Recompilação estática descartada, porque o jogo já é um executável Windows x64.
-- `BattlePod.exe`, na pasta do jogo, reúne o servidor JVS e a abertura do jogo em um processo. Não usa o OpenParrotLoader64 nem o servidor Live separado. Requer o .NET 8 instalado.
+- `BattlePod.exe`, na pasta do jogo, reúne o servidor JVS e a abertura do jogo em um processo. Não usa o OpenParrotLoader64 nem o servidor Live separado. O executável do `Instalar.ps1` requer o .NET 8 instalado; o da release já o leva embutido.
 - Fontes em `App`, neste repositório. No início ficavam em `BattlePodStandalone\App`, compilados por `Build-App.ps1`, que reaproveitava `Controls.cs`, `NativeTransport.cs` e as DLLs de `ClientIO\bin`. `Respond` e `Encode` são cópias de `JvsStandalone\Program.cs`: mudanças no protocolo precisam ir para os dois.
 - Método EntryPoint: cria o RSLauncher suspenso, espera o ponto de entrada, carrega a DLL na thread principal, restaura o contexto e libera o processo.
 - Logs por sessão em `BattlePodStandalone\App\logs`: `launcher.log`, `jvs.log` e `client.log`. Falhas também aparecem em uma janela.
@@ -187,8 +189,8 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - **Versão usada: 1.00 (2014), Namco ES3.** Identificada em 26/12/2026: `SWArcGame-Win64-Shipping.exe` compilado em 26/11/2014 e `RSLauncher.exe` em 27/11/2014; só as 5 fases originais (Yavin, Hoth, Endor, Estrela da Morte II e Graveyard). O número 1.00 vem do nome do zip; não foi encontrado nos arquivos.
 - **Existe outra versão, "The Force Awakens" (1.10, ES3X)**, com a fase Batalha de Takodana. Nada foi testado nela. Os endereços usados em volume, dificuldade, Free Play, pausa e câmera são dos executáveis da 1.00 e provavelmente teriam de ser localizados de novo.
 - **Comparação com um zip da 1.00 obtido à parte pelo usuário:** os 589 arquivos do zip são idênticos (tamanho e CRC32) aos da pasta em uso. O zip tem a marca `[TP]` (TeknoParrot) no nome, portanto não prova ser uma cópia original da cabine. Cinco arquivos têm data de 2020 na pasta em uso e podem ter sido alterados antes de chegar a nós: `Startup.upk`, `SWArcGame.upk`, `DefaultEngine.ini`, `BaseEditor.ini` e `BaseSystemSettings.ini`.
-- **Montagem do zero, confirmada pelo usuário:** os 589 arquivos do zip mais 3 nossos bastam: `BattlePod.exe` na raiz, `BattlePodStandalone\ClientIO\bin\BattlePodIO.dll` e `BattlePodStandalone\GameDll\bin\BattlePodGame.dll`. `BattlePodLauncher.exe`, `BattlePod.ini` e os dados em `Launcher\OpenParrot` são criados sozinhos. O computador precisa do .NET 8 Desktop Runtime.
-- **O `Instalar.ps1` ainda não serve para uma pasta limpa:** ele copia antes as DLLs anteriores, que não existem nela. No teste, os 3 arquivos foram copiados à mão.
+- **Montagem do zero, confirmada pelo usuário:** os 589 arquivos do zip mais 3 nossos bastam: `BattlePod.exe` na raiz, `BattlePodStandalone\ClientIO\bin\BattlePodIO.dll` e `BattlePodStandalone\GameDll\bin\BattlePodGame.dll`. `BattlePodLauncher.exe`, `BattlePod.ini` e os dados em `Launcher\OpenParrot` são criados sozinhos. Hoje a tela de instalação faz essa montagem (ver "Instalação e release").
+- **O `Instalar.ps1` ainda não serve para uma pasta limpa:** ele copia antes as DLLs anteriores, que não existem nela. Para uma pasta limpa, usar a release.
 
 ### Instalação e release
 
@@ -198,6 +200,8 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - **Cópia (`App\GamePackage.cs`):** aceita o jogo dentro de uma subpasta; confere espaço livre, tamanho e, no zip, o CRC32; recusa caminhos para fora do destino. Nunca traz `BattlePod.exe`, `BattlePod.ini`, `BattlePodStandalone`, `Licencas` nem `README.txt` do pacote. O `RSLauncher.exe` vai por último: se o programa for interrompido, a tela aparece de novo. Cancelar ou falhar apaga só o que a cópia criou.
 - **Versão:** reconhece a 1.00 pelo CRC32 dos dois executáveis. Com outra, avisa e deixa instalar.
 - **Release (`Publicar.ps1`):** `BattlePod.exe` com o .NET embutido (cerca de 66 MB), as duas DLLs, `README.txt` (feito de `Docs\README-release.txt`) e licenças. Gera também `bin\release\BattlePod-<versão>.zip`, sempre da pasta limpa, para nunca levar o jogo. O `Instalar.ps1` continua usando o executável pequeno, que precisa do .NET 8 instalado.
+- **Para publicar uma versão nova:** 1) mudar `Version` no `App.csproj`, em branch, e fazer o merge; 2) rodar o `Publicar.ps1` em um clone novo da `main`, para o zip ter exatamente o que está no GitHub; 3) criar a release com a tag `v<versão>` e anexar o zip. O usuário publica pela página do GitHub.
+- **`init.ps1`:** vem no pacote do jogo e é copiado junto. Nosso programa não o usa. Não executar: ele altera firewall, discos e BitLocker.
 - **Versão do programa:** só em `App\App.csproj` (`Version`); mudar a cada release. Começou em 0.9.0, para não ser confundida com a versão 1.00 do jogo e deixar a 1.0 para a publicação.
 - **Privacidade:** os dados de depuração do `BattlePod.exe` levavam o caminho das pastas de quem compilou, com o nome do usuário do Windows. Corrigido com `PathMap` e `EnableSourceLink` no `App.csproj`, antes da primeira release. Eles vão compactados: uma busca simples no arquivo não os mostra. O `Publicar.ps1` os abre e para com erro se achar o caminho do repositório ou a pasta do usuário.
 - **Fora da release:** o jogo exige Visual C++ 2010 SP1 x64 e DirectX de junho de 2010. A tela avisa se faltarem. A `BattlePodIO.dll` passou a ser compilada com `/MT`, para não exigir o Visual C++ 2015 ou mais novo.
@@ -208,7 +212,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
 - Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
 - Antes de tornar público: revisar o que a GameDll traz do OpenParrot e trocar o ícone e a imagem do menu, que são o logotipo oficial, por arte própria.
-- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa), 5 (seções do menu e opções do jogo), 6 (controles, ícone, logotipo e aviso de marcas), 7 (instalação do jogo e release) e 8 (versão no menu). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
+- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa), 5 (seções do menu e opções do jogo), 6 (controles, ícone, logotipo e aviso de marcas), 7 (instalação do jogo e release), 8 (versão no menu) e 9 (caminhos pessoais fora do executável). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
 
 ### Ideias em aberto
 
@@ -218,6 +222,8 @@ Nenhuma foi iniciada.
 - Ao sair do jogo, voltar ao menu inicial em vez de fechar tudo.
 - Opção de qualidade (tamanho do desenho) no modo Windowed.
 - Criar os PRs pela linha de comando (`gh`). O usuário prefere fazê-los por enquanto.
+- Deixar o `init.ps1` do fabricante fora da cópia feita pela instalação.
+
 ### BattlePodGame.dll: DLL própria
 
 - Objetivo do usuário: ter uma DLL própria como base para melhorias. Fontes em `GameDll`, neste repositório, com cópia própria dos arquivos usados e licença GPL-3.0 (`LICENSE`, `NOTICE.md`). O clone do OpenParrot não foi alterado. Compilada pelo `Compilar.ps1`. No início ficava em `BattlePodStandalone\GameDll`, com `Build-GameDll.cmd`.

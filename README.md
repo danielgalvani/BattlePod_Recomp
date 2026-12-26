@@ -2,6 +2,16 @@
 
 Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O repositório não contém o jogo. O código é próprio, exceto a pasta `GameDll`, derivada do OpenParrot. Licença: [GPL-3.0](LICENSE).
 
+## Versão necessária do jogo
+
+**Star Wars Battle Pod 1.00 (2014), Namco ES3.** É a única versão testada, com as cinco fases originais.
+
+- A tela de instalação reconhece a 1.00. Com outra versão, ela avisa que pode não funcionar, mas deixa instalar.
+- A versão 1.10, "The Force Awakens" (Namco ES3X), ainda não foi testada.
+- Na versão japonesa, parte dos recursos não funciona (veja abaixo).
+
+O jogo não está incluído: use a sua própria cópia, em `.zip` ou já descompactada.
+
 ## Recursos
 
 - **Instalação pela própria janela:** numa pasta sem o jogo, o `BattlePod.exe` pede o `.zip` ou a pasta do jogo, copia os arquivos e abre o menu.
@@ -60,7 +70,7 @@ Para desativar de novo, use `Camera=off`. Se o arquivo ou a linha ainda não exi
 2. Abra o `BattlePod.exe` e escolha a sua cópia do jogo: o `.zip` ou a pasta já descompactada. O original não é alterado.
 3. Ao terminar, a tela avisa que a origem pode ser excluída, se você quiser, e abre o menu.
 
-Requer Windows 10 ou 11 de 64 bits. O .NET já vai embutido. O jogo também precisa do Visual C++ 2010 SP1 (x64) e do DirectX End-User Runtimes (June 2010), da Microsoft; a tela avisa se faltarem. Só a versão 1.00 (2014) foi testada: com outra, a tela avisa e deixa continuar.
+Requer Windows 10 ou 11 de 64 bits. O .NET já vai embutido. O jogo também precisa do Visual C++ 2010 SP1 (x64) e do DirectX End-User Runtimes (June 2010), da Microsoft; a tela avisa se faltarem. Veja também a [versão necessária do jogo](#versão-necessária-do-jogo).
 
 ## Pastas
 
