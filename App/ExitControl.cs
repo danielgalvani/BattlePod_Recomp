@@ -25,17 +25,17 @@ static class ExitControl
         using (signal) return signal.Set();
     }
 
-    public static int ReadKey(string ini)
+    // ExitKey é opcional no BattlePod.ini: código da tecla em hexadecimal, como 0x1B (Esc).
+    public static int ReadKey(string root) =>
+        Settings.Load(root, "ExitKey") is string text && text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
+        int.TryParse(text.AsSpan(2), NumberStyles.HexNumber, null, out int key) && key is > 0 and < 256 ? key : 0x1B;
+
+    // Tecla 5: ficha, só com o jogo em foco.
+    public static bool CoinKey(string gameRoot)
     {
-        if (File.Exists(ini))
-            foreach (string line in File.ReadLines(ini))
-            {
-                var pair = line.Split('=', 2, StringSplitOptions.TrimEntries);
-                if (pair.Length == 2 && pair[0] == "ExitKey" && pair[1].StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
-                    int.TryParse(pair[1].AsSpan(2), NumberStyles.HexNumber, null, out int key) && key is > 0 and < 256)
-                    return key;
-            }
-        return 0x1B;
+        if (!Down(0x35)) return false;
+        GetWindowThreadProcessId(GetForegroundWindow(), out int id);
+        return Games(gameRoot).Any(game => game.Id == id);
     }
 
     // Retorna quando o RSLauncher termina. gameRoot limita quais processos podem ser fechados.
@@ -107,7 +107,9 @@ static class ExitControl
         // Setas do teclado, direcional ou analógico esquerdo.
         return new(Down(0x0D) || Button(0x1000), Down(key) || Button(0x2000),
             Down(0x25) || Button(0x0004) || pad.LX < -16000, Down(0x27) || Button(0x0008) || pad.LX > 16000,
-            Down(0x26) || Button(0x0001) || pad.LY > 16000, Down(0x28) || Button(0x0002) || pad.LY < -16000);
+            Down(0x26) || Button(0x0001) || pad.LY > 16000, Down(0x28) || Button(0x0002) || pad.LY < -16000,
+            // Só no menu inicial: Page Up ou LB, Page Down ou RB, F5 ou Start.
+            Down(0x21) || Button(0x0100), Down(0x22) || Button(0x0200), Down(0x74) || Button(0x0010));
     }
 
     static void CloseAll(Process launcher, string gameRoot, Action<string> log)

@@ -5,9 +5,10 @@
 - **Como jogar:** `BattlePod.exe`, na pasta do jogo. Não usa o TeknoParrot nem nada do D:.
 - **Código:** `<Projetos>\BattlePod_Recomp`. Compilar, testar e instalar com `Instalar.ps1`.
 - **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 4):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão e pausa com Esc.
-- **Escolhas do menu:** resolução, modo de tela e câmera ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows.
+- **Na branch `menu-opcoes`:** menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas e fim do uso do `teknoparrot.ini`.
+- **Escolhas do menu:** ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows. `Camera` está no mesmo arquivo, sem item no menu.
 - **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos pode ir direto na `main`.
-- **Versão japonesa do jogo:** resolução, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.
+- **Versão japonesa do jogo:** resolução, opções do jogo, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.
 
 As próximas seções detalham cada parte. As marcadas como histórico descrevem etapas superadas. De "Objetivo" até o fim, tudo é anterior ao `BattlePod.exe`: continuam valendo os "Cuidados", o protocolo JVS e o mapa dos controles.
 
@@ -44,7 +45,7 @@ Etapa anterior ao `BattlePod.exe`. O modo Local continua disponível para compar
 - Método EntryPoint: cria o RSLauncher suspenso, espera o ponto de entrada, carrega a DLL na thread principal, restaura o contexto e libera o processo.
 - Logs por sessão em `BattlePodStandalone\App\logs`: `launcher.log`, `jvs.log` e `client.log`. Falhas também aparecem em uma janela.
 - Primeiro teste em 26/12/2026: conexão em 12 s, COM3 aberta, XInput no slot 0, DLLs carregadas no RSLauncher e no jogo, sem módulos do D:. O usuário confirmou que o jogo funciona.
-- Fechamento: o jogo não tem opção de sair. `ExitControl.cs` encerra com a tecla `ExitKey` do `teknoparrot.ini` (Esc), só com o jogo em foco (ver a ressalva sobre a OpenParrot64.dll na seção da DLL própria), e com `BattlePod.exe --close`. Pedia o fechamento normal da janela e forçava após 3 s (comportamento atual em "Tela de saída"). Esc confirmado pelo usuário: jogo fechado em cerca de 1 s, sem processos restantes. O atalho Back+Start foi testado pelo usuário, não funcionou e foi removido a pedido dele: manter só o Esc.
+- Fechamento: o jogo não tem opção de sair. `ExitControl.cs` encerra com Esc (ou a tecla de `ExitKey`, opcional no `BattlePod.ini`), só com o jogo em foco (ver a ressalva sobre a OpenParrot64.dll na seção da DLL própria), e com `BattlePod.exe --close`. Pedia o fechamento normal da janela e forçava após 3 s (comportamento atual em "Tela de saída"). Esc confirmado pelo usuário: jogo fechado em cerca de 1 s, sem processos restantes. O atalho Back+Start foi testado pelo usuário, não funcionou e foi removido a pedido dele: manter só o Esc.
 - Referência com hashes em `BattlePodStandalone\Baseline\App-20261226`.
 
 ### Tela de saída
@@ -72,7 +73,7 @@ Etapa anterior ao `BattlePod.exe`. O modo Local continua disponível para compar
 
 ### Modo de tela
 
-- Pedido do usuário: três botões de opção no menu, um por vez, na branch `tela-cheia`. **Windowed**: janela no tamanho da resolução. **Borderless full screen**: janela cobrindo a tela toda. **Full screen**: modo exclusivo.
+- Pedido do usuário: três botões de opção no menu, um por vez, na branch `tela-cheia`. Hoje os nomes seguem o idioma do menu; em português, Janela, Tela cheia sem borda e Tela cheia. **Windowed**: janela no tamanho da resolução. **Borderless full screen**: janela cobrindo a tela toda. **Full screen**: modo exclusivo.
 - A escolha fica em `BattlePod.ini` (`Mode=`), vale também com `--play` e chega à DLL por `BATTLEPOD_MODE`. O padrão é `windowed`.
 - No Borderless, a janela tem o tamanho da tela e a resolução escolhida vira o tamanho do desenho (`BATTLEPOD_RENDER`). `PresentCentered`, em `WindowedDx9.cpp`, põe a imagem no centro em 16:9 e pinta as sobras de preto, sem distorcer.
 - Testado no jogo real em 26/12/2026, tela 2560x1600: janela 2560x1600 cobrindo a barra de tarefas, faixas pretas, demonstração 3D na proporção certa e pergunta de saída por cima do jogo. O usuário testou e confirmou em 26/12/2026.
@@ -84,10 +85,10 @@ Etapa anterior ao `BattlePod.exe`. O modo Local continua disponível para compar
 
 ### Escolha da resolução
 
-- Segundo item do menu, na branch `resolucao` (26/12/2026). Lista só tamanhos 16:9 que cabem na tela, de 1280x720 a 3840x2160; o padrão continua 1920x1080. A escolha fica em `BattlePod.ini`, ao lado do `BattlePod.exe`, e também vale com `--play`. Código em `App\Resolution.cs`.
+- Item da seção Gráficos, feito na branch `resolucao` (26/12/2026). Lista só tamanhos 16:9 que cabem na tela, de 1280x720 a 3840x2160; o padrão continua 1920x1080. A escolha fica em `BattlePod.ini`, ao lado do `BattlePod.exe`, e também vale com `--play`. Código em `App\Resolution.cs`.
 - **O jogo tem dois tamanhos separados.** A janela era sempre 1920x1080. O desenho é feito em 3520x1980 e reduzido para a janela, o que melhora a imagem e pesa mais na placa.
 - **Origem.** Função `SWArcGame+9F8F60`, chamada por script cerca de 1 s após a abertura e de novo antes da demonstração: guarda o tamanho do desenho em `+14FF6B0` e `+14FF6B4` e chama a troca de tamanho (`+9DEC50`) com 1920 e 1080 fixos no código. Retorno da chamada em `+9F904D`.
-- **Solução.** `ResizeHook` em `StarWars.cpp` altera só essa chamada: `BATTLEPOD_WINDOW` (janela, definida pelo menu) e `BATTLEPOD_RENDER` (desenho; nos modos Borderless e Full screen é a resolução do menu, e no Windowed fica o original do jogo). Vale só para a versão do jogo usada aqui; a japonesa tem outros endereços. Não atua com `Borderless Fullscreen=1`.
+- **Solução.** `ResizeHook` em `StarWars.cpp` altera só essa chamada: `BATTLEPOD_WINDOW` (janela, definida pelo menu) e `BATTLEPOD_RENDER` (desenho; nos modos Borderless e Full screen é a resolução do menu, e no Windowed fica o original do jogo). Vale só para a versão do jogo usada aqui; a japonesa tem outros endereços.
 - `ResX=`/`ResY=` na linha de comando funciona, mas só até o script trocar o tamanho. Por isso não é usado.
 - O jogo grava o último tamanho em `Documentos\My Games\UnrealEngine3\...\SWArcSystemSettings.ini` e o usa só no primeiro segundo da abertura seguinte.
 - Medido no jogo real: janelas de 1280x720, 1920x1080 e 2560x1440 corretas; em 1920x1080 e 2560x1440, demonstração 3D completa e na proporção certa. Desenho reduzido para 1920x1080 também funciona, mas o uso da Intel ficou parecido (cerca de 90%); os quadros por segundo não foram medidos.
@@ -110,7 +111,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - **Isto muda a escala, não prova mudança de resolução.** Sem o ajuste, 2561x1440 dividido por 1,5 dá uma janela de cerca de 1707x960, que o Windows estica. A janela fica maior, mas a resolução interna do desenho não foi medida. Interruptor: a linha `__COMPAT_LAYER` em `App\Main.cs`. Para mudar a resolução de verdade, manter ligado.
 - **Configuração do jogo.** `SWArcGame\Config\DefaultEngine.ini` tem `ResX=2560` e `ResY=1440` nas linhas 164-165 e 177-178 (a segunda dupla em `[SystemSettingsEditor]`). A janela medida é 1920x1080, então algo ignora ou substitui esse valor. Origem ainda desconhecida.
 - **Linha de comando.** O executável do jogo contém `ResX=`, `ResY=` e `SETRES`, opções usuais da Unreal Engine 3. Não foi testado se funcionam nesta versão. A BattlePodGame.dll já intercepta o `CreateProcessW` com que o RSLauncher abre o jogo (`ES3XLauncherHook.cpp`), ponto natural para acrescentar esses argumentos.
-- **Função interna.** `WindowResHook` em `StarWars.cpp` intercepta `imageBase + 0x9DEC50` e troca largura e altura pelas da tela. Só é ativada com `Borderless Fullscreen=1` no `teknoparrot.ini`. Trocar esses valores por outros configuráveis é candidato forte.
+- **Função interna.** `WindowResHook` em `StarWars.cpp` intercepta `imageBase + 0x9DEC50` e trocava largura e altura pelas da tela, com `Borderless Fullscreen=1` no `teknoparrot.ini`. Foi removida em 26/12/2026. Trocar esses valores por outros configuráveis é candidato forte.
 - **DirectX 9.** `WindowedDx9.cpp` recebe `BackBufferWidth` e `BackBufferHeight` em `CreateDeviceWrap` e `ResetWrap`: bom lugar para registrar no log a resolução real do desenho.
 - **Ordem sugerida.** 1) registrar a resolução real; 2) testar `ResX=`/`ResY=` na linha de comando; 3) se for ignorado, usar `WindowResHook`; 4) conferir mira, textos e proporção, pois a tela original pode exigir 16:9; 5) levar a escolha para o menu de opções.
 
@@ -124,15 +125,30 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 
 ### Menu inicial
 
-- `BattlePod.exe` abre uma tela própria (`App\StartMenu.cs`) antes do jogo. Tem a placa de vídeo, a resolução, os três modos de tela e o botão "Iniciar jogo". Enter, A ou clique confirma; Esc, B ou × fecha sem abrir nada.
+- `BattlePod.exe` abre uma tela própria (`App\StartMenu.cs`) antes do jogo. Enter, A ou clique confirma; Esc, B ou × fecha sem abrir nada nem salvar.
+- **Seções**, na ordem pedida pelo usuário: Geral (idioma), Jogo (dificuldade, volumes, Free Play) e Gráficos (placa de vídeo, resolução, tela). LB/RB ou Page Up/Page Down trocam de seção. O botão "Iniciar jogo" fica sempre visível, abaixo de uma linha de separação; Start ou F5 iniciam de qualquer item. Abre com o foco no botão.
+- As escolhas são salvas em `BattlePod.ini` (`App\Settings.cs`) só ao iniciar o jogo. Só as chaves do menu são trocadas; o resto do arquivo é preservado.
+- **Idioma do menu** (`App\Texts.cs`): muda na hora da escolha e vale também para a tela de pausa. As traduções não foram revisadas por falantes de russo, indonésio e tailandês. Mensagens de erro raras continuam só em português.
 - Depois de iniciar, mostra "Iniciando..." e some quando a janela do jogo aparece, passando o foco para ele. O launcher só abre depois do botão.
 - `BattlePod.exe --play` pula o menu, para atalhos. `--quiet` só esconde as janelas de erro.
 - Cores comuns às janelas em `App\Theme.cs` (preto, cinza e amarelo).
 - Teste automático no jogo real em 26/12/2026: Esc fecha o menu; Enter inicia; o foco vai para o jogo igual com e sem menu; janela em 1920x1080. O usuário confirmou (referência `Baseline\Menu-20261226`).
 
+### Opções do jogo: dificuldade, volume, idioma e Free Play
+
+- Branch `menu-opcoes`, 26/12/2026. No fliperama ficam no menu de operador, salvas em `Launcher\OpenParrot\{f,g}\TestModeData.bin`. O menu do BattlePod não altera esses arquivos: sem escolha no `BattlePod.ini`, mostra e usa o que está salvo neles.
+- **Caminho.** `App\GameOptions.cs` passa as escolhas por variáveis de ambiente (`BATTLEPOD_DIFFICULTY`, `BATTLEPOD_VOLUME`, `BATTLEPOD_DEMO_VOLUME`, `BATTLEPOD_LANGUAGE`, `BATTLEPOD_FREE_PLAY`). `ReadOptionHook`, em `StarWars.cpp`, intercepta no RSLauncher a função `+45CD0`, que lê uma opção pelo nome, e devolve a escolha. O launcher publica os valores na memória compartilhada `RSSharedData`, que o jogo lê: `+1B4` e `+1B8` custos, `+1BC` dificuldade, `+1E8` e `+1EC` volumes, `+1F0` idioma. O `client.log` registra "opcao X: salva N, usada M".
+- **Dificuldade.** Muda a vida da nave (`Health` de `SWArcPrimaryPawnLeash`); não foi encontrado outro efeito. Medido na missão Yavin: Sem morrer 100.000.000, Fácil 100, Muito difícil 50. As tabelas vistas na memória são 130/100/75/50 (Fácil a Muito difícil) e uma com 100/100/75/50, que combina com o medido em Yavin. A tabela do `DefaultGame.ini` (130/100/75/60) não é a que valeu ali.
+- **Idioma.** O launcher abre o jogo com `-Language=XXX`. Só inglês, espanhol, russo, indonésio e tailandês têm textos na pasta do jogo, e só para o aviso inicial, missões e legendas; o título continua em inglês. Português é só do menu: o jogo recebe inglês. Em russo, foi confirmado o parâmetro, não uma tela traduzida.
+- **Volume da demonstração.** Medido: 0 fica mudo, 15 no máximo.
+- **Free Play.** É custo zero. Desligado, valem os custos salvos (3 fichas para começar, 2 para continuar). A DLL também força a leitura do custo (`+4DBAF`), porque o menu de operador salvo tem Free Play ligado. No `testmode.xml`, ON e OFF valem "true", então desligar por lá não funciona.
+- **Fichas.** Back no controle ou 5 no teclado (só com o jogo em foco) somam no contador do comando JVS 0x21, em `JvsServer.cs`; 0x30 desconta. Testado com a tecla 5: três fichas, e a partida começou sozinha. O Back não foi testado no jogo.
+- **`teknoparrot.ini` não é mais usado**, a pedido do usuário. O jogo abriu normalmente com o arquivo renomeado. Os valores que ele tinha viraram fixos na DLL; `ReverseY`, `ReverseThrottle` e `ExitKey` são opcionais no `BattlePod.ini`. Só o modo `--openparrot`, com a DLL antiga, ainda o lê.
+- Nada disso vale na versão japonesa, que tem outros endereços.
+
 ### Escolha da placa de vídeo
 
-- Pedido do usuário: primeiro item do menu, em lista. Com uma placa, só mostra o nome; com duas, permite escolher. Código em `App\Graphics.cs` (placas e preferência) e `App\MenuState.cs` (navegação). Cima/baixo move, Enter/A abre e confirma, Esc/B fecha a lista; também funciona com o mouse.
+- Pedido do usuário: item do menu, em lista (seção Gráficos). Com uma placa, só mostra o nome; com duas, permite escolher. Código em `App\Graphics.cs` (placas e preferência) e `App\MenuState.cs` (navegação). Cima/baixo move, Enter/A abre e confirma, Esc/B fecha a lista; também funciona com o mouse.
 - O jogo usa Direct3D 9, em que o Windows decide a placa. O menu grava a preferência por aplicativo do próprio Windows (a mesma de Configurações > Tela > Elementos gráficos): `HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, valor com o caminho do `SWArcGame-Win64-Shipping.exe`, `GpuPreference=1;` (economia) ou `2;` (alto desempenho). Outras opções do mesmo valor são preservadas. Só grava ao iniciar o jogo e quando há mais de uma placa.
 - Os nomes vêm do DXGI (`EnumAdapterByGpuPreference`): a primeira placa de cada preferência. Por isso a lista tem no máximo duas; três ou mais placas não são cobertas.
 - Sem escolha gravada, o Windows usava a Intel; o menu sugere a de alto desempenho. `--play` não altera a preferência.
@@ -159,7 +175,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
 - Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
 - Antes de tornar público: revisar o que a GameDll traz do OpenParrot.
-- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera) e 4 (pausa). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
+- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera) e 4 (pausa). As opções do jogo e as seções do menu estão na branch `menu-opcoes`. A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
 
 ### Ideias em aberto
 
@@ -219,7 +235,7 @@ Executar a cópia em `<Projetos>\Star Wars Battle Pod` sem depender da interface
 - Executável Unreal x64: `Binaries\Win64\SWArcGame-Win64-Shipping.exe`
 - Launcher: `Launcher\RSLauncher.exe`
 - Assets: `SWArcGame\CookedPCConsole`
-- Configuração: `SWArcGame\Config`, `Launcher\teknoparrot.ini`, `Launcher\testmode.xml`
+- Configuração: `BattlePod.ini`, `SWArcGame\Config`, `Launcher\testmode.xml`. `Launcher\teknoparrot.ini` só é lido pela OpenParrot64.dll
 - Sistema arcade original: `AMCUS\AMAuthd.exe`, `AMCUS\AMUpdater.exe`, HASP/Sentinel
 
 ## Descobertas
@@ -284,7 +300,7 @@ O launcher aguarda um evento de prontidão. O servidor encerra após 60 s sem co
 
 O usuário confirmou a apresentação sem erro de PCB. A versão anterior em bin/Release envia controles neutros. Reiniciar pelo script standalone para usar bin/Controls. O loader ainda vem de D:.
 
-Controls.cs implementa XInput com reconexão e lê as inversões de Launcher/teknoparrot.ini. Start inicia, esquerdo mira, direito vertical acelera/freia, RT dispara, A é a arma secundária, direcional esquerdo muda a câmera, cima/baixo navegam e X confirma. L3 aciona Test e R3 Service. Créditos continuam zerados com FreePlay configurado. Testes simulados passaram e a leitura física detectou slot 0 em repouso. Falta validar os controles durante a partida.
+Controls.cs implementa XInput com reconexão; na época, lia as inversões de Launcher/teknoparrot.ini. Start inicia, esquerdo mira, direito vertical acelera/freia, RT dispara, A é a arma secundária, direcional esquerdo muda a câmera, cima/baixo navegam e X confirma. L3 aciona Test e R3 Service. Créditos continuam zerados com FreePlay configurado. Testes simulados passaram e a leitura física detectou slot 0 em repouso. Falta validar os controles durante a partida.
 
 ## Comandos úteis
 

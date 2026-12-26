@@ -4,15 +4,30 @@ Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O re
 
 ## Recursos
 
-- **Menu inicial**, pelo teclado ou controle, com as escolhas guardadas para a próxima vez.
+- **Menu inicial**, pelo teclado, controle ou mouse, com as seções Geral, Jogo e Gráficos. As escolhas ficam guardadas para a próxima vez.
+- **Idioma:** inglês (padrão), espanhol, russo, indonésio, tailandês e português. Muda o menu, a tela de pausa e os textos que o jogo tem traduzidos. O jogo não tem português: nesse caso, só o menu e a pausa mudam, e ele fica em inglês.
+- **Dificuldade:** cinco níveis, de "Sem morrer" a "Muito difícil". Muda quanto dano a nave aguenta.
+- **Volume** do jogo e da demonstração, separados.
+- **Free Play:** ligado por padrão. Desligado, o jogo pede fichas: Back no controle ou 5 no teclado.
 - **Placa de vídeo:** escolha entre as placas do computador.
 - **Resolução:** de 1280x720 a 3840x2160, conforme o tamanho da tela.
-- **Modo de tela:** janela (Windowed), tela cheia sem bordas (Borderless full screen) ou tela cheia exclusiva (Full screen).
+- **Modo de tela:** janela, tela cheia sem borda ou tela cheia exclusiva.
 - **Pausa:** o jogo de arcade não tem. Aqui, Esc para a imagem e o som e abre as opções Continuar e Sair. Ao trocar de programa, o jogo continua pausado.
 - **Controle** compatível com XInput, como o do Xbox.
 - **Câmera desativada por padrão**, por privacidade (veja abaixo).
 
-A pausa, a escolha da resolução e o bloqueio da câmera não funcionam na versão japonesa do jogo.
+A pausa, a escolha da resolução, as opções de idioma, dificuldade, volume e Free Play do jogo e o bloqueio da câmera não funcionam na versão japonesa.
+
+## Ajustes no BattlePod.ini
+
+As escolhas do menu ficam no arquivo `BattlePod.ini`, ao lado do `BattlePod.exe`. O `teknoparrot.ini` não é usado. Alguns ajustes só existem no arquivo e são opcionais:
+
+| Linha | Efeito |
+|---|---|
+| `Camera=on` | Libera a câmera do computador (veja abaixo) |
+| `ReverseY=off` | Desfaz a inversão do eixo vertical da mira |
+| `ReverseThrottle=on` | Inverte o acelerador |
+| `ExitKey=0x1B` | Tecla de pausa, em código hexadecimal do Windows (0x1B é Esc) |
 
 ## Privacidade: câmera do computador
 
@@ -28,7 +43,7 @@ Para desativar de novo, use `Camera=off`. Se o arquivo ou a linha ainda não exi
 
 | Pasta | Conteúdo |
 |---|---|
-| `App` | `BattlePod.exe` (C#): menu inicial com escolha da placa de vídeo (gravada nas preferências gráficas do Windows), da resolução e do modo de tela, servidor JVS, abertura do jogo, controle, pausa e saída |
+| `App` | `BattlePod.exe` (C#): menu inicial e opções (a placa de vídeo é gravada nas preferências gráficas do Windows), servidor JVS, abertura do jogo, controle, pausa e saída |
 | `BattlePodIO` | `BattlePodIO.dll` (C++): porta COM3 virtual usada pelo servidor e pelo jogo |
 | `GameDll` | `BattlePodGame.dll` (C++): carregada no launcher e no jogo. Derivada do OpenParrot; mudanças em `GameDll\NOTICE.md` |
 | `Tests` | Testes da comunicação JVS e serial, sem abrir o jogo |
@@ -64,7 +79,7 @@ Este projeto só existe por causa do trabalho das equipes do TeknoParrot e do Op
 
 [teknogods/OpenParrot](https://github.com/teknogods/OpenParrot), por NTA, avail, Reaver e colaboradores. Base usada: commit fc8ba63. A BattlePodGame.dll é uma versão reduzida e modificada dele e usa:
 
-- suporte ao Star Wars Battle Pod: `StarWars.cpp`, com a emulação da chave HASP, FreePlay e ajustes do launcher;
+- suporte ao Star Wars Battle Pod: `StarWars.cpp`, com a emulação da chave HASP, e ajustes do launcher;
 - carregamento da DLL no jogo: `ES3XLauncherHook.cpp`, modificado para abrir mais rápido;
 - porta JVS: `amJvs.cpp`, modificado para usar a BattlePodIO;
 - modo janela: `WindowedDx9.cpp` e `WindowedDxgi.cpp`;
@@ -83,7 +98,7 @@ Consultado pelo fork [mightymikem/TeknoParrotUI](https://github.com/mightymikem/
 |---|---|---|
 | [MinHook](https://github.com/TsudaKageyu/minhook) | Tsuda Kageyu | BSD de 2 cláusulas |
 | Hacker Disassembler Engine | Vyacheslav Patkov | BSD de 2 cláusulas, incluída na do MinHook |
-| injector e ini_parser | LINK/2012 (Denilson das Mercês Amorim) | Permissiva, no início de cada arquivo |
+| injector | LINK/2012 (Denilson das Mercês Amorim) | Permissiva, no início de cada arquivo |
 | Limitador de quadros, via OpenParrot | [ThirteenAG/d3d9-wrapper](https://github.com/ThirteenAG/d3d9-wrapper) | Unlicense |
 
 ### Licença deste projeto

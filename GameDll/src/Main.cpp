@@ -5,8 +5,6 @@
 #include "Utility/GameDetect.h"
 #include "Functions/Global.h"
 
-linb::ini config;
-
 static void RunMain();
 static BYTE originalCode[20];
 extern "C" PBYTE originalEP = nullptr;
@@ -124,12 +122,6 @@ static void RenameLauncher()
 	if (!ready) Trace("FALHA ao trocar o titulo do launcher");
 }
 
-DWORD FetchDwordInformation(const char* setting, const char* subkey, DWORD defaultValue)
-{
-	const DWORD value = static_cast<DWORD>(atol(config[setting][subkey].c_str()));
-	return value ? value : defaultValue;
-}
-
 static void Main_DoInit()
 {
 	RunMain();
@@ -168,7 +160,6 @@ static void RunMain()
 	initialized = true;
 	GameDetect::DetectCurrentGame();
 	if (GameDetect::currentGame == GameID::Global) return; // Não altera outros programas
-	config.load_file("teknoparrot.ini");
 	InitFunction::RunFunctions(GameID::Global);
 	InitFunction::RunFunctions(GameDetect::currentGame);
 	FilterExitKey();

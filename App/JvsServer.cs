@@ -71,6 +71,9 @@ sealed class JvsServer : IDisposable
     public void Stop() { stop.Cancel(); pipe.Dispose(); }
     public void Dispose() { pipe.Dispose(); state.Dispose(); memory.Dispose(); stop.Dispose(); }
 
+    int coins;
+    bool coinDown;
+
     void Serve()
     {
         log.WriteLine("CONNECTED");
@@ -98,6 +101,8 @@ sealed class JvsServer : IDisposable
             }
             if (frame[3] == 0xF0) { state.Write(0, 0); continue; }
             var (controls, slot) = read();
+            if (controls.Coin && !coinDown && coins < 0x3FFF) { coins++; log.WriteLine($"COIN {coins}"); }
+            coinDown = controls.Coin;
             if (slot != previousSlot)
             {
                 previousSlot = slot;
@@ -148,14 +153,22 @@ sealed class JvsServer : IDisposable
                         for (int i = 0; i < width; i++)
                             body.Add(player == 0 ? controls.Digital(i) : (byte)0);
                     break;
-                case 0x21: body.AddRange(new byte[Read() * 2]); break;
+                case 0x21: // Contador de fichas; só a primeira entrada é usada
+                    int slots = Read();
+                    for (int i = 0; i < slots; i++) { int total = i == 0 ? coins : 0; body.Add((byte)(total >> 8 & 0x3F)); body.Add((byte)total); }
+                    break;
                 case 0x22:
                     int channels = Read();
                     if (channels > 8) throw new InvalidDataException();
                     for (int i = 0; i < channels; i++) { body.Add(controls.Analog(i)); body.Add(0); }
                     break;
                 case 0x26: body.AddRange(new byte[Read()]); break;
-                case 0x30 or 0x31: offset += 3; break;
+                case 0x30: // O jogo desconta as fichas que já contou
+                    int entry = Read(), used = Read() << 8;
+                    used |= Read();
+                    if (entry == 1) coins = Math.Max(0, coins - used);
+                    break;
+                case 0x31: offset += 3; break;
                 case 0x32 or 0x34: { int n = Read(); offset += n; break; }
                 case 0x33: { int n = Read(); offset += n * 2; break; }
                 case 0x37: offset += 2; break;

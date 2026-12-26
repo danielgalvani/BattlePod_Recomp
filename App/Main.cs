@@ -33,32 +33,47 @@ static class App
             Environment.SetEnvironmentVariable("PATH", bin + ";" + Environment.GetEnvironmentVariable("PATH"));
             if (args.Contains("--test")) { SelfTest.Run(io, own); return 0; }
 
+            Texts.Language = GameOptions.Current(root, GameOptions.Language);
             foreach (string name in new[] { "RSLauncher", "BattlePodLauncher", "SWArcGame-Win64-Shipping", "OpenParrotLoader64", "TeknoParrotUi" })
                 if (Process.GetProcessesByName(name).Length != 0)
-                    throw new InvalidOperationException($"Feche {name} antes de iniciar o Battle Pod.");
+                    throw new InvalidOperationException(Texts.CloseFirst(name));
 
-            string ini = Path.Combine(root, "Launcher", "teknoparrot.ini");
-            var controller = new Controller(ini);
+            var controller = new Controller(root);
             var screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds.Size;
             var sizes = Resolution.List(screen);
-            int size = Resolution.Pick(sizes, Resolution.Load(root, "Resolution"));
-            int mode = Math.Max(0, Array.IndexOf(Resolution.Modes, Resolution.Load(root, "Mode")));
+            int size = Resolution.Pick(sizes, Settings.Load(root, "Resolution"));
+            int mode = Math.Max(0, Array.IndexOf(Resolution.Modes, Settings.Load(root, "Mode")));
             if (!args.Contains("--play")) // --play abre o jogo direto, sem o menu
             {
                 string gameExe = Path.Combine(root, "Binaries", "Win64", "SWArcGame-Win64-Shipping.exe");
                 var gpus = Graphics.List();
+                string[] names = [.. gpus.Select(gpu => gpu.Name)];
                 int saved = Graphics.Load(gameExe); // Sem escolha anterior, sugere a de alto desempenho
+                MenuItem Item(Func<string> title, MenuKind kind, GameOption option, Action<int>? changed = null) => new(title, kind, option.Names, GameOptions.Current(root, option), changed);
+                var gpu = new MenuItem(() => Texts.Gpu, MenuKind.List, () => names, Math.Max(0, gpus.FindIndex(gpu => gpu.Preference == saved)));
+                var resolution = new MenuItem(() => Texts.Resolution, MenuKind.List, () => sizes, size);
+                var screenMode = new MenuItem(() => Texts.Screen, MenuKind.Radio, () => Texts.Modes, mode);
+                var difficulty = Item(() => Texts.Difficulty, MenuKind.List, GameOptions.Difficulty);
+                var volume = Item(() => Texts.Volume, MenuKind.Slider, GameOptions.Volume);
+                var demo = Item(() => Texts.DemoVolume, MenuKind.Slider, GameOptions.DemoVolume);
+                var freePlay = Item(() => Texts.FreePlay, MenuKind.Radio, GameOptions.FreePlay);
+                var language = Item(() => Texts.LanguageTitle, MenuKind.List, GameOptions.Language, index => Texts.Language = index);
                 menu = StartMenu.Ask(() => { controller.Read(); return ExitControl.ReadInput(0x1B, controller.Slot); },
-                    [gpus.Select(gpu => gpu.Name).ToList(), sizes], [Math.Max(0, gpus.FindIndex(gpu => gpu.Preference == saved)), size], mode);
+                    new(() => Texts.General, language), new(() => Texts.Game, difficulty, volume, demo, freePlay), new(() => Texts.Graphics, gpu, resolution, screenMode));
                 if (menu == null) return 0;
                 if (gpus.Count > 1)
                 {
-                    Graphics.Save(gameExe, gpus[menu.Selected(0)].Preference);
-                    choice = "Placa escolhida: " + gpus[menu.Selected(0)].Name;
+                    Graphics.Save(gameExe, gpus[gpu.Selected].Preference);
+                    choice = "Placa escolhida: " + gpus[gpu.Selected].Name;
                 }
-                size = menu.Selected(1);
-                mode = menu.Mode;
-                Resolution.Save(root, sizes[size], Resolution.Modes[mode]);
+                size = resolution.Selected;
+                mode = screenMode.Selected;
+                Settings.Save(root, ("Resolution", sizes[size]), ("Mode", Resolution.Modes[mode]),
+                    (GameOptions.Difficulty.Key, GameOptions.Difficulty.Values[difficulty.Selected]),
+                    (GameOptions.Volume.Key, GameOptions.Volume.Values[volume.Selected]),
+                    (GameOptions.DemoVolume.Key, GameOptions.DemoVolume.Values[demo.Selected]),
+                    (GameOptions.FreePlay.Key, GameOptions.FreePlay.Values[freePlay.Selected]),
+                    (GameOptions.Language.Key, GameOptions.Language.Values[language.Selected]));
             }
 
             // O Gerenciador de Tarefas mostra o nome do arquivo: abre uma cópia idêntica com o nosso nome.
@@ -82,19 +97,24 @@ static class App
             var (window, render) = Resolution.Apply(Resolution.Modes[mode], sizes[size], screen);
             Environment.SetEnvironmentVariable("BATTLEPOD_WINDOW", window);
             Environment.SetEnvironmentVariable("BATTLEPOD_RENDER", render);
-            bool camera = Resolution.Camera(root);
+            GameOptions.Apply(root);
+            bool camera = Settings.Camera(root);
             Environment.SetEnvironmentVariable("BATTLEPOD_CAMERA", camera ? "1" : null); // Sem ela, a DLL bloqueia a câmera
-            int exitKey = ExitControl.ReadKey(ini);
+            int exitKey = ExitControl.ReadKey(root);
             Environment.SetEnvironmentVariable("BATTLEPOD_EXIT_KEY", exitKey.ToString()); // A DLL esconde esta tecla do jogo
 
+            bool paid = Settings.Load(root, "FreePlay") == "off"; // Com Free Play, a ficha não faz nada
             using var server = new JvsServer("", jvsLog, () =>
             {
                 var current = controller.Read();
-                return (ExitControl.InputBlocked ? Controls.Map(default, false, false) : current, controller.Slot);
+                current = ExitControl.InputBlocked ? Controls.Map(default, false, false)
+                    : current with { Coin = paid && (current.Coin || ExitControl.CoinKey(root)) };
+                return (current, controller.Slot);
             });
             var serving = Task.Run(() => server.Run(TimeSpan.FromSeconds(60)));
             if (choice != null) Write(log, choice);
             Write(log, $"Resolução: {sizes[size]}, tela: {Resolution.Modes[mode]}");
+            Write(log, "Opções do jogo: " + string.Join(", ", GameOptions.All.Select(option => $"{option.Key}={Settings.Load(root, option.Key) ?? "padrão"}")));
             Write(log, "Câmera: " + (camera ? "liberada" : "bloqueada"));
             Write(log, $"Servidor JVS pronto. PID {Environment.ProcessId}");
 

@@ -14,6 +14,3 @@
 #include "injector/injector.hpp"
 #include "injector/calling.hpp"
 #include "Utility/Utils.h"
-#include "ini_parser.hpp"
-
-extern linb::ini config;

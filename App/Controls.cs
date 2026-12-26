@@ -10,7 +10,7 @@ internal struct Pad
 }
 
 internal readonly record struct Controls(byte SystemButtons, byte Main, byte View, byte Weapons,
-                                         byte Throttle, byte X, byte Y)
+                                         byte Throttle, byte X, byte Y, bool Coin = false)
 {
     public static Controls Map(Pad pad, bool reverseY, bool reverseThrottle)
     {
@@ -21,7 +21,7 @@ internal readonly record struct Controls(byte SystemButtons, byte Main, byte Vie
         int weapons = ((b & 0x1000) != 0 ? 1 : 0) | (pad.RT > 30 ? 2 : 0);
         return new((byte)((b & 64) != 0 ? 128 : 0), (byte)main,
                    (byte)((b & 4) != 0 ? 128 : 0), (byte)weapons,
-                   Axis(pad.RY, reverseThrottle), Axis(pad.LX), Axis(pad.LY, !reverseY));
+                   Axis(pad.RY, reverseThrottle), Axis(pad.LX), Axis(pad.LY, !reverseY), (b & 0x20) != 0); // Back = ficha
     }
 
     // Keep the neutral byte stable, then rescale each side to its full range.
@@ -43,19 +43,14 @@ internal sealed class Controller
     [DllImport("xinput1_4.dll", ExactSpelling = true)]
     static extern uint XInputGetState(uint index, out Pad pad);
 
-    bool reverseY = true, reverseThrottle;
+    readonly bool reverseY, reverseThrottle;
     long retryAt;
     public int Slot { get; private set; } = -1;
-    public Controller(string path)
+    // Opcionais no BattlePod.ini, sem item no menu.
+    public Controller(string root)
     {
-        if (!File.Exists(path)) return;
-        foreach (string line in File.ReadLines(path))
-        {
-            var pair = line.Split('=', 2, StringSplitOptions.TrimEntries);
-            if (pair.Length != 2) continue;
-            if (pair[0] == "Reverse Y Axis") reverseY = pair[1] == "1";
-            if (pair[0] == "Reverse Throttle Axis") reverseThrottle = pair[1] == "1";
-        }
+        reverseY = Settings.Load(root, "ReverseY") != "off";
+        reverseThrottle = Settings.Load(root, "ReverseThrottle") == "on";
     }
 
     public Controls Read()
