@@ -8,7 +8,7 @@ $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.
 if (!$vs) { throw 'Compilador C++ x64 nao encontrado' }
 $cmd = @(
     "call `"$vs\Common7\Tools\VsDevCmd.bat`" -arch=x64 -host_arch=x64 -no_logo"
-    'cl /nologo /std:c++17 /LD /DBATTLEPOD_BUILD /W4 /WX /MD /O2 /Fobin\tests\ BattlePodIO\BattlePodIO.cpp BattlePodIO\Serial.cpp /link /OUT:bin\BattlePodIO.dll /IMPLIB:bin\tests\BattlePodIO.lib'
+    'cl /nologo /std:c++17 /LD /DBATTLEPOD_BUILD /W4 /WX /MT /O2 /Fobin\tests\ BattlePodIO\BattlePodIO.cpp BattlePodIO\Serial.cpp /link /OUT:bin\BattlePodIO.dll /IMPLIB:bin\tests\BattlePodIO.lib'
     'cl /nologo /std:c++17 /W4 /WX /MD /O2 /Fobin\tests\ /Febin\tests\SerialClient.exe Tests\SerialClient.cpp bin\tests\BattlePodIO.lib'
     'ml64 /nologo /c /Fobin\gamedll\win64init.obj GameDll\src\win64init.asm'
     'cl /nologo /c /MP /MT /O2 /Gy /W3 /DNDEBUG /IGameDll\deps\inc /Fobin\gamedll\ GameDll\deps\src\hook.c GameDll\deps\src\trampoline.c GameDll\deps\src\buffer.c GameDll\deps\src\hde\hde64.c'

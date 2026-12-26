@@ -111,7 +111,7 @@ sealed class StartMenu : Form
         Invalidate();
     }
 
-    protected override void OnShown(EventArgs e) { base.OnShown(e); Activate(); timer.Start(); }
+    protected override void OnShown(EventArgs e) { base.OnShown(e); Activate(); InstallWindow.Finish(); timer.Start(); }
 
     void Poll()
     {

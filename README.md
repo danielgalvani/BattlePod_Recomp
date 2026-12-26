@@ -4,6 +4,7 @@ Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O re
 
 ## Recursos
 
+- **Instalação pela própria janela:** numa pasta sem o jogo, o `BattlePod.exe` pede o `.zip` ou a pasta do jogo, copia os arquivos e abre o menu.
 - **Menu inicial**, pelo teclado, controle ou mouse, com as seções Geral, Jogo, Controles e Gráficos. As escolhas ficam guardadas para a próxima vez.
 - **Idioma:** inglês (padrão), espanhol, russo, indonésio, tailandês e português. Muda o menu, a tela de pausa e os textos que o jogo tem traduzidos. O jogo não tem português: nesse caso, só o menu e a pausa mudam, e ele fica em inglês.
 - **Dificuldade:** cinco níveis, de "Sem morrer" a "Muito difícil". Muda quanto dano a nave aguenta.
@@ -11,7 +12,7 @@ Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O re
 - **Free Play:** ligado por padrão. Desligado, o jogo pede fichas: Back no controle (pode ser trocado) ou 5 no teclado.
 - **Placa de vídeo:** escolha entre as placas do computador.
 - **Resolução:** de 1280x720 a 3840x2160, conforme o tamanho da tela.
-- **Modo de tela:** janela, tela cheia sem borda ou tela cheia exclusiva.
+- **Modo de tela:** janela, tela cheia sem borda (padrão) ou tela cheia exclusiva.
 - **Pausa:** o jogo de arcade não tem. Aqui, Esc para a imagem e o som e abre as opções Continuar e Sair. Ao trocar de programa, o jogo continua pausado.
 - **Controle** compatível com XInput, como o do Xbox. O menu permite trocar os botões e inverter a mira vertical e o acelerador.
 - **Câmera desativada por padrão**, por privacidade (veja abaixo).
@@ -53,6 +54,14 @@ A função não foi removida. Para ligar a câmera, feche o jogo, abra o arquivo
 
 Para desativar de novo, use `Camera=off`. Se o arquivo ou a linha ainda não existir, inicie o jogo uma vez pelo menu.
 
+## Instalar o jogo pela release
+
+1. Extraia a pasta da release em um lugar com cerca de 5 GB livres, fora de Arquivos de Programas.
+2. Abra o `BattlePod.exe` e escolha a sua cópia do jogo: o `.zip` ou a pasta já descompactada. O original não é alterado.
+3. Ao terminar, a tela avisa que a origem pode ser excluída, se você quiser, e abre o menu.
+
+Requer Windows 10 ou 11 de 64 bits. O .NET já vai embutido. O jogo também precisa do Visual C++ 2010 SP1 (x64) e do DirectX End-User Runtimes (June 2010), da Microsoft; a tela avisa se faltarem. Só a versão 1.00 (2014) foi testada: com outra, a tela avisa e deixa continuar.
+
 ## Pastas
 
 | Pasta | Conteúdo |
@@ -71,8 +80,9 @@ Requer o .NET 8 SDK e o Visual Studio 2022 Build Tools com C++ x64.
 
     powershell -ExecutionPolicy Bypass -File Compilar.ps1
     powershell -ExecutionPolicy Bypass -File Instalar.ps1
+    powershell -ExecutionPolicy Bypass -File Publicar.ps1
 
-`Compilar.ps1` gera tudo em `bin` e roda os testes, sem tocar no jogo. `Instalar.ps1` compila, testa e só então troca o `BattlePod.exe` e a BattlePodGame.dll da pasta do jogo, guardando os anteriores em `bin\anterior`. Com `-BattlePodIO`, instala também a BattlePodIO.dll.
+`Compilar.ps1` gera tudo em `bin` e roda os testes, sem tocar no jogo. `Instalar.ps1` compila, testa e só então troca o `BattlePod.exe` e a BattlePodGame.dll da pasta do jogo, guardando os anteriores em `bin\anterior`. Com `-BattlePodIO`, instala também a BattlePodIO.dll. `Publicar.ps1` monta a pasta da release em `bin\release\BattlePod` e o `BattlePod.zip` ao lado dela. Com `-Destino`, monta só a pasta, onde for indicado. Ele na primeira vez baixa de nuget.org os pacotes do .NET que vão embutidos.
 
 Esta é a pasta principal do código. As cópias dos fontes em `Star Wars Battle Pod\BattlePodStandalone` ficaram só como registro. `Instalar.ps1` também copia `Docs\RECOMP_NOTES.md` para a pasta do jogo: edite as notas aqui.
 
@@ -83,7 +93,7 @@ Os scripts em `Historico` foram guardados como registro. Eles esperam a organiza
 - **O jogo**, o launcher e os scripts do fabricante.
 - **Binários**, logs, saídas de compilação e cópias de referência.
 
-O `Instalar.ps1` ainda espera a organização de pastas usada no desenvolvimento, com o jogo ao lado deste repositório e a pasta `BattlePodStandalone` dentro dele. Não é um instalador para uma cópia nova do jogo.
+O `Instalar.ps1` ainda espera a organização de pastas usada no desenvolvimento, com o jogo ao lado deste repositório e a pasta `BattlePodStandalone` dentro dele. Para uma cópia nova do jogo, use a release.
 
 ## Créditos e licenças de terceiros
 
