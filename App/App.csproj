@@ -13,6 +13,9 @@
     <PublishSingleFile>true</PublishSingleFile>
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
     <DebugType>embedded</DebugType>
+    <!-- Sem estas duas linhas, o executável leva o caminho das pastas de quem compilou. -->
+    <PathMap>$(MSBuildProjectDirectory)=App</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>

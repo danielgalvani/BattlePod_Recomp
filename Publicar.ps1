@@ -12,6 +12,24 @@ try {
         -p:SelfContained=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:SatelliteResourceLanguages=en
     if ($LASTEXITCODE) { throw 'Falha no BattlePod.exe' }
 } finally { foreach ($n in $names) { [Environment]::SetEnvironmentVariable($n, $old[$n]) } }
+# Nenhum binario pode levar as pastas de quem compilou. O executavel pequeno tem o mesmo codigo do da release, sem compactar.
+$latin = [Text.Encoding]::GetEncoding(28591)
+foreach ($name in 'BattlePod.exe', 'BattlePodIO.dll', 'BattlePodGame.dll') {
+    $bytes = [IO.File]::ReadAllBytes("$bin\$name"); $text = $latin.GetString($bytes)
+    $at = $text.IndexOf('MPDB', [StringComparison]::Ordinal) # Dados de depuracao compactados
+    if ($name -eq 'BattlePod.exe') {
+        if ($at -lt 0) { throw 'Dados de depuracao nao encontrados para conferir' }
+        $inflate = New-Object IO.Compression.DeflateStream((New-Object IO.MemoryStream($bytes, ($at + 8), ($bytes.Length - $at - 8))), [IO.Compression.CompressionMode]::Decompress)
+        $pdb = New-Object byte[] ([BitConverter]::ToInt32($bytes, $at + 4)); $read = 0
+        while ($read -lt $pdb.Length -and ($n = $inflate.Read($pdb, $read, $pdb.Length - $read)) -gt 0) { $read += $n }
+        if ($read -ne $pdb.Length) { throw 'Dados de depuracao incompletos' }
+        $text += $latin.GetString($pdb)
+    }
+    $text = $text.Replace("`0", '').Replace('\\', '\')
+    foreach ($path in $PSScriptRoot, $env:USERPROFILE) {
+        if ($text.IndexOf($path, [StringComparison]::OrdinalIgnoreCase) -ge 0) { throw "$name leva um caminho pessoal" }
+    }
+}
 if (!$PSBoundParameters.ContainsKey('Destino') -and (Test-Path $Destino)) { Remove-Item -Recurse -Force $Destino }
 $io = "$Destino\BattlePodStandalone\ClientIO\bin"; $core = "$Destino\BattlePodStandalone\GameDll\bin"
 $null = New-Item -ItemType Directory -Force $io, $core, "$Destino\Licencas"
