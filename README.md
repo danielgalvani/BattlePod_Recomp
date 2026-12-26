@@ -27,6 +27,10 @@ Esta é a pasta principal do código. As cópias dos fontes em `Star Wars Battle
 
 Os scripts em `Historico` foram guardados como registro. Eles esperam a organização de pastas original e não funcionam a partir daqui.
 
+## Câmera do computador
+
+O jogo original liga a câmera do computador ao abrir. O BattlePod bloqueia esse acesso por padrão. Para liberar, use `Camera=on` no `BattlePod.ini`, na pasta do jogo. O bloqueio não cobre a versão japonesa do jogo.
+
 ## O que não está aqui
 
 - **O jogo**, o launcher e os scripts do fabricante.

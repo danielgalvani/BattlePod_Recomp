@@ -254,6 +254,30 @@ static void __fastcall ResizeHook(char* self, unsigned width, unsigned height, u
 	ResizeOriginal(self, width, height, fullscreen, x, y);
 }
 
+// BattlePod: a câmera do computador fica bloqueada, salvo com BATTLEPOD_CAMERA=1 (Camera=on no BattlePod.ini).
+// A rotina +9FC380 passa a sair sempre pelo caminho de falha do próprio jogo, antes de procurar câmeras.
+// O restante continua no lugar; sem câmera, os scripts do jogo a tratam como indisponível.
+static void BlockCamera(uintptr_t imageBase)
+{
+	char value[4];
+	if (GetEnvironmentVariableA("BATTLEPOD_CAMERA", value, sizeof(value)) == 1 && value[0] == '1')
+	{
+		Trace("camera liberada");
+		return;
+	}
+	const uintptr_t timerA = imageBase + 0x9FC399, timerB = imageBase + 0x9FC3A2, failed = imageBase + 0x9FC3DD;
+	if (memcmp((void*)timerA, "\x75\x13", 2) || memcmp((void*)timerB, "\x75\x0A", 2) ||
+		memcmp((void*)failed, "\x0F\x88\x45\x01\x00\x00", 6))
+	{
+		Trace("FALHA ao bloquear a camera");
+		return;
+	}
+	injector::MakeNOP(timerA, 2, true); // Sem o aviso de erro de câmera, que duraria 3 s
+	injector::MakeNOP(timerB, 2, true);
+	injector::WriteMemory<WORD>(failed, 0xE990, true); // js vira jmp, com o mesmo destino
+	Trace("camera bloqueada");
+}
+
 extern LPCSTR hookPort;
 
 static InitFunction StarWarsJapEs3XFunc([]()
@@ -329,6 +353,7 @@ static InitFunction StarWarsEs3XFunc([]()
 	{
 		injector::MakeNOP(imageBase + 0xD82EE, 6, true);
 	}
+	BlockCamera(imageBase);
 
 }, GameID::StarWarsEs3X);
 
