@@ -156,7 +156,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 
 ### Ícone
 
-- `App\BattlePod.ico`, de 16 a 256 pixels, feito a partir de `App\BattlePod.png`, imagem fornecida pelo usuário; o fundo branco virou transparente. Usado no `BattlePod.exe` e na janela do menu.
+- `App\BattlePod.ico`, de 16 a 256 pixels, feito a partir de uma imagem fornecida pelo usuário, com o fundo branco tornado transparente. O PNG original não é necessário e foi removido. Usado no `BattlePod.exe` e na janela do menu.
 
 ### Escolha da placa de vídeo
 
