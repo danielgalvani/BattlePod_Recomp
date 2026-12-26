@@ -2,6 +2,28 @@
 
 Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O repositório não contém o jogo. O código é próprio, exceto a pasta `GameDll`, derivada do OpenParrot. Licença: [GPL-3.0](LICENSE).
 
+## Recursos
+
+- **Menu inicial**, pelo teclado ou controle, com as escolhas guardadas para a próxima vez.
+- **Placa de vídeo:** escolha entre as placas do computador.
+- **Resolução:** de 1280x720 a 3840x2160, conforme o tamanho da tela.
+- **Modo de tela:** janela (Windowed), tela cheia sem bordas (Borderless full screen) ou tela cheia exclusiva (Full screen).
+- **Pausa:** o jogo de arcade não tem. Aqui, Esc para a imagem e o som e abre as opções Continuar e Sair. Ao trocar de programa, o jogo continua pausado.
+- **Controle** compatível com XInput, como o do Xbox.
+- **Câmera desativada por padrão**, por privacidade (veja abaixo).
+
+A pausa, a escolha da resolução e o bloqueio da câmera não funcionam na versão japonesa do jogo.
+
+## Privacidade: câmera do computador
+
+O jogo original liga a câmera do computador ao abrir, sem avisar. No fliperama, ela serve para recursos como a foto do jogador. Por preocupação com a privacidade, **o BattlePod deixa a câmera desativada por padrão**: o jogo não chega a acessá-la.
+
+A função não foi removida. Para ligar a câmera, feche o jogo, abra o arquivo `BattlePod.ini`, que fica ao lado do `BattlePod.exe`, e mude a linha:
+
+    Camera=on
+
+Para desativar de novo, use `Camera=off`. Se o arquivo ou a linha ainda não existir, inicie o jogo uma vez pelo menu.
+
 ## Pastas
 
 | Pasta | Conteúdo |
@@ -26,10 +48,6 @@ Requer o .NET 8 SDK e o Visual Studio 2022 Build Tools com C++ x64.
 Esta é a pasta principal do código. As cópias dos fontes em `Star Wars Battle Pod\BattlePodStandalone` ficaram só como registro. `Instalar.ps1` também copia `Docs\RECOMP_NOTES.md` para a pasta do jogo: edite as notas aqui.
 
 Os scripts em `Historico` foram guardados como registro. Eles esperam a organização de pastas original e não funcionam a partir daqui.
-
-## Câmera do computador
-
-O jogo original liga a câmera do computador ao abrir. O BattlePod bloqueia esse acesso por padrão. Para liberar, use `Camera=on` no `BattlePod.ini`, na pasta do jogo. O bloqueio não cobre a versão japonesa do jogo.
 
 ## O que não está aqui
 
