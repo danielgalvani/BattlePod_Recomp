@@ -171,6 +171,8 @@ sealed class StartMenu : Form
         int logoWidth = S(148) * logo.Width / logo.Height;
         g.DrawImage(logo, (Width - logoWidth) / 2, S(22), logoWidth, S(148));
 
+        Theme.DrawVersion(g, scale);
+
         // Seções: a atual fica sublinhada; com o foco nelas, preenchida.
         bool onTabs = state.Focus == MenuState.Tabs && !busy;
         g.DrawLine(line, S(40), Tab(0).Bottom, S(720), Tab(0).Bottom);

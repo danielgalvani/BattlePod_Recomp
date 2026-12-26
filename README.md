@@ -82,7 +82,7 @@ Requer o .NET 8 SDK e o Visual Studio 2022 Build Tools com C++ x64.
     powershell -ExecutionPolicy Bypass -File Instalar.ps1
     powershell -ExecutionPolicy Bypass -File Publicar.ps1
 
-`Compilar.ps1` gera tudo em `bin` e roda os testes, sem tocar no jogo. `Instalar.ps1` compila, testa e só então troca o `BattlePod.exe` e a BattlePodGame.dll da pasta do jogo, guardando os anteriores em `bin\anterior`. Com `-BattlePodIO`, instala também a BattlePodIO.dll. `Publicar.ps1` monta a pasta da release em `bin\release\BattlePod` e o `BattlePod.zip` ao lado dela. Com `-Destino`, monta só a pasta, onde for indicado. Ele na primeira vez baixa de nuget.org os pacotes do .NET que vão embutidos.
+`Compilar.ps1` gera tudo em `bin` e roda os testes, sem tocar no jogo. `Instalar.ps1` compila, testa e só então troca o `BattlePod.exe` e a BattlePodGame.dll da pasta do jogo, guardando os anteriores em `bin\anterior`. Com `-BattlePodIO`, instala também a BattlePodIO.dll. `Publicar.ps1` monta a pasta da release em `bin\release\BattlePod` e o `BattlePod-<versão>.zip` ao lado dela. A versão, que também aparece no menu, fica em `App\App.csproj`. Com `-Destino`, monta só a pasta, onde for indicado. Ele na primeira vez baixa de nuget.org os pacotes do .NET que vão embutidos.
 
 Esta é a pasta principal do código. As cópias dos fontes em `Star Wars Battle Pod\BattlePodStandalone` ficaram só como registro. `Instalar.ps1` também copia `Docs\RECOMP_NOTES.md` para a pasta do jogo: edite as notas aqui.
 
