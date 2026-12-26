@@ -118,6 +118,14 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Medido no jogo real em 26/12/2026, escolhendo pelo menu: Intel com 96% de uso 3D e NVIDIA sem uso; NVIDIA com 19% e 572 MB dedicados, e a Intel com 11%, provavelmente para exibir a imagem na tela. Janela em 1920x1080 e conexão JVS normal nos dois casos. O usuário testou e confirmou.
 - Na primeira rodada do teste automático a escolha da Intel não foi registrada. Não se repetiu nas 5 sequências sem abrir o jogo nem na rodada seguinte; a causa não foi confirmada. Foi corrigido um caso possível: aviso de movimento com o mouse parado sobre a lista desfazia a escolha do controle.
 
+### Câmera do computador
+
+- **Origem.** Ao abrir, o script `SWArcGame.PreBeginPlay` sempre cria `SWArcWebCam`, que chama `Activate` (`SWArcGame+9FC740`). A rotina `+9FC380` pega a primeira câmera do PC e captura em 640x480 pela `nbamMfCapture.dll`. O jogo a usa para vídeo ao vivo e foto do jogador e para o teste do operador. Não se sabe em quais fases a foto aparece.
+- **Decisão do usuário em 26/12/2026:** bloqueada por padrão, para não preocupar os jogadores, sem retirar nada do jogo, caso o uso real apareça depois.
+- **Solução.** `BlockCamera`, em `StarWars.cpp`, faz `+9FC380` sair pelo caminho de falha do próprio jogo antes de procurar câmeras e sem o aviso de erro de 3 s. Vale só para a versão do jogo usada aqui; a japonesa não é bloqueada.
+- **Para religar:** `Camera=on` no `BattlePod.ini`, ao lado do `BattlePod.exe`. Não há item no menu. O `launcher.log` mostra "Câmera: bloqueada" ou "liberada"; o `client.log` confirma o que a DLL fez.
+- Testado no jogo real em 26/12/2026, branch `camera-desativada`: com `Camera=on` o processo carrega `FrameServerClient.dll` e `MFSENSORGROUP.dll`; bloqueada, não carrega. Abertura, demonstração e saída normais. O usuário testou, confirmou e manteve desligada por padrão.
+
 ### Pasta principal do código
 
 - `<Projetos>\BattlePod_Recomp`, criada em 26/12/2026 como `BattlePod` a pedido do usuário. Não contém o jogo. Compila sozinha com `Compilar.ps1`; o `README.md` explica a organização.

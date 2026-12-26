@@ -97,6 +97,17 @@ static class SelfTest
         if (sizes.Count != 4 || sizes[^1] != "2560x1440" || Resolution.Pick(sizes, null) != 2 || Resolution.Pick(sizes, "2560x1440") != 3 ||
             Resolution.Pick(sizes, "3840x2160") != 2 || Resolution.Pick(Resolution.List(new(1366, 768)), null) != 0 || Resolution.List(new(800, 600)).Count != 1)
             throw new InvalidDataException("Resoluções");
+        string folder = Directory.CreateTempSubdirectory("BattlePod").FullName;
+        try
+        {
+            bool blocked = !Resolution.Camera(folder);
+            Resolution.Save(folder, "1280x720", "windowed");
+            blocked &= Resolution.Load(folder, "Camera") == "off" && !Resolution.Camera(folder);
+            File.WriteAllText(Path.Combine(folder, "BattlePod.ini"), "[BattlePod]\r\nCamera=on\r\n");
+            Resolution.Save(folder, "1600x900", "borderless");
+            if (!blocked || !Resolution.Camera(folder) || Resolution.Load(folder, "Resolution") != "1600x900") throw new InvalidDataException("Câmera");
+        }
+        finally { Directory.Delete(folder, true); }
         var held = new MenuState([2], [0], 2, 0);
         if (held.Update(confirm) != MenuAction.None) throw new InvalidDataException("Botão já pressionado");
         if (Graphics.Merge(null, 2) != "GpuPreference=2;" || Graphics.Parse("A=1;GpuPreference=1;") != 1 || Graphics.Parse(null) != 0 ||

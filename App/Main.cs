@@ -82,6 +82,8 @@ static class App
             var (window, render) = Resolution.Apply(Resolution.Modes[mode], sizes[size], screen);
             Environment.SetEnvironmentVariable("BATTLEPOD_WINDOW", window);
             Environment.SetEnvironmentVariable("BATTLEPOD_RENDER", render);
+            bool camera = Resolution.Camera(root);
+            Environment.SetEnvironmentVariable("BATTLEPOD_CAMERA", camera ? "1" : null); // Sem ela, a DLL bloqueia a câmera
             int exitKey = ExitControl.ReadKey(ini);
             Environment.SetEnvironmentVariable("BATTLEPOD_EXIT_KEY", exitKey.ToString()); // A DLL esconde esta tecla do jogo
 
@@ -93,6 +95,7 @@ static class App
             var serving = Task.Run(() => server.Run(TimeSpan.FromSeconds(60)));
             if (choice != null) Write(log, choice);
             Write(log, $"Resolução: {sizes[size]}, tela: {Resolution.Modes[mode]}");
+            Write(log, "Câmera: " + (camera ? "liberada" : "bloqueada"));
             Write(log, $"Servidor JVS pronto. PID {Environment.ProcessId}");
 
             using var process = GameProcess.Start(game, "", core, message => Write(log, message));

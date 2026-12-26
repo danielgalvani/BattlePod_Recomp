@@ -1,6 +1,7 @@
 using System.Drawing;
 
 // Tamanho e modo da tela do jogo, aplicados pela BattlePodGame.dll. As escolhas ficam em BattlePod.ini, ao lado do BattlePod.exe.
+// O arquivo também guarda Camera, sem item no menu: só "on" libera a câmera do computador para o jogo.
 static class Resolution
 {
     public const string Default = "1920x1080";
@@ -41,9 +42,11 @@ static class Resolution
         catch (IOException) { return null; }
     }
 
+    public static bool Camera(string root) => string.Equals(Load(root, "Camera"), "on", StringComparison.OrdinalIgnoreCase);
+
     public static void Save(string root, string size, string mode)
     {
-        if (Load(root, "Resolution") != size || Load(root, "Mode") != mode)
-            File.WriteAllText(FilePath(root), $"[BattlePod]\r\nResolution={size}\r\nMode={mode}\r\n");
+        if (Load(root, "Resolution") != size || Load(root, "Mode") != mode || Load(root, "Camera") == null)
+            File.WriteAllText(FilePath(root), $"[BattlePod]\r\nResolution={size}\r\nMode={mode}\r\nCamera={(Camera(root) ? "on" : "off")}\r\n");
     }
 }
