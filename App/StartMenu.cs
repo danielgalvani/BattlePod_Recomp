@@ -9,6 +9,8 @@ sealed class StartMenu : Form
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
 
+    // Logotipo embutido no programa.
+    static readonly Image logo = Image.FromStream(typeof(StartMenu).Assembly.GetManifestResourceStream("BattlePod.png")!);
     readonly Func<PromptInput> read;
     readonly System.Windows.Forms.Timer timer = new() { Interval = 30 };
     readonly TaskCompletionSource<bool> choice = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -32,7 +34,7 @@ sealed class StartMenu : Form
         StartPosition = FormStartPosition.Manual;
         DoubleBuffered = true;
         BackColor = Theme.Background;
-        Size = new Size(S(760), S(838));
+        Size = new Size(S(760), S(890));
         Location = new Point(area.X + (area.Width - Width) / 2, area.Y + (area.Height - Height) / 2);
         play = new Rectangle(S(200), S(636), S(360), S(84));
         close = new Rectangle(Width - S(60), S(12), S(48), S(48));
@@ -157,8 +159,6 @@ sealed class StartMenu : Form
         using var muted = new SolidBrush(Theme.Muted);
         using var border = new Pen(accent, Math.Max(2, S(3)));
         using var line = new Pen(panel, Math.Max(1, S(2)));
-        using var over = Theme.Font(24 * scale);
-        using var title = Theme.Font(64 * scale);
         using var label = Theme.Font(32 * scale);
         using var option = Theme.Font(23 * scale);
         using var hint = Theme.Font(20 * scale, strong: false);
@@ -167,8 +167,9 @@ sealed class StartMenu : Form
             { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
         using var right = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center };
         g.DrawRectangle(border, S(2), S(2), Width - S(5), Height - S(5));
-        g.DrawString("STAR WARS", over, accent, new RectangleF(0, S(26), Width, S(40)), center);
-        g.DrawString("BATTLE POD", title, Brushes.White, new RectangleF(0, S(60), Width, S(96)), center);
+        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        int logoWidth = S(148) * logo.Width / logo.Height;
+        g.DrawImage(logo, (Width - logoWidth) / 2, S(22), logoWidth, S(148));
 
         // Seções: a atual fica sublinhada; com o foco nelas, preenchida.
         bool onTabs = state.Focus == MenuState.Tabs && !busy;
@@ -244,6 +245,9 @@ sealed class StartMenu : Form
         bool onPlay = !busy && state.Focus == state.Play;
         g.FillRectangle(onPlay ? accent : panel, play);
         g.DrawString(busy ? Texts.Starting : Texts.Start, label, onPlay ? Brushes.Black : Brushes.White, play, center);
+        using var small = Theme.Font(15 * scale, strong: false);
+        for (int i = 0; i < Texts.Legal.Length; i++)
+            g.DrawString(Texts.Legal[i], small, muted, new RectangleF(0, S(826 + 22 * i), Width, S(22)), center);
         if (busy) return;
         g.DrawString("×", label, muted, close, center);
         string keys = state.Capture >= 0 ? Texts.CaptureHint : state.Open >= 0 ? Texts.ListHint

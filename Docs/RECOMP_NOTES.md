@@ -154,9 +154,9 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Na espera pelo novo botão, Esc no teclado cancela, e ela desiste sozinha após cerca de 6 s. A navegação do menu não muda: A confirma, B volta.
 - O autoteste cobre troca, cancelamento, gravação e restauração. No jogo real, uma mudança feita pelo menu foi gravada e usada. O usuário testou e confirmou.
 
-### Ícone
+### Ícone e logotipo
 
-- `App\BattlePod.ico`, de 16 a 256 pixels, feito a partir de uma imagem fornecida pelo usuário, com o fundo branco tornado transparente. O PNG original não é necessário e foi removido. Usado no `BattlePod.exe` e na janela do menu.
+- Em `App\Recursos`, feitos a partir de uma imagem fornecida pelo usuário, com o fundo branco tornado transparente. `BattlePod.ico` (16 a 256 pixels) é o ícone do `BattlePod.exe` e da janela do menu. `BattlePod.png` (284x178) é o logotipo no alto do menu, embutido no programa. O rodapé do menu traz um aviso de marcas e de projeto não oficial (`Texts.Legal`), a pedido do usuário.
 
 ### Escolha da placa de vídeo
 
@@ -186,7 +186,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
 - Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
-- Antes de tornar público: revisar o que a GameDll traz do OpenParrot e trocar o ícone, que é o logotipo oficial, por um próprio.
+- Antes de tornar público: revisar o que a GameDll traz do OpenParrot e trocar o ícone e a imagem do menu, que são o logotipo oficial, por arte própria.
 - PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa) e 5 (seções do menu e opções do jogo). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
 
 ### Ideias em aberto

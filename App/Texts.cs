@@ -70,6 +70,15 @@ static class Texts
     public static string Start => Pick("Start game", "Iniciar juego", "Начать игру", "Mulai", "เริ่มเกม", "Iniciar jogo");
     public static string Starting => Pick("Starting...", "Iniciando...", "Запуск...", "Memulai...", "กำลังเริ่ม...", "Iniciando...");
 
+    // Aviso no rodapé do menu, em duas linhas.
+    public static string[] Legal => Pick<string[]>(
+        ["* Unofficial fan project. Star Wars is a trademark of Lucasfilm Ltd., a Disney company.", "Star Wars Battle Pod and its logo belong to Bandai Namco and Lucasfilm."],
+        ["* Proyecto de fans no oficial. Star Wars es una marca de Lucasfilm Ltd., empresa de Disney.", "Star Wars Battle Pod y su logotipo pertenecen a Bandai Namco y Lucasfilm."],
+        ["* Неофициальный фанатский проект. Star Wars — товарный знак Lucasfilm Ltd., компании Disney.", "Star Wars Battle Pod и его логотип принадлежат Bandai Namco и Lucasfilm."],
+        ["* Proyek penggemar tidak resmi. Star Wars adalah merek dagang Lucasfilm Ltd., perusahaan Disney.", "Star Wars Battle Pod dan logonya milik Bandai Namco dan Lucasfilm."],
+        ["* โครงการของแฟน ไม่เป็นทางการ Star Wars เป็นเครื่องหมายการค้าของ Lucasfilm Ltd. บริษัทในเครือ Disney", "Star Wars Battle Pod และโลโก้เป็นของ Bandai Namco และ Lucasfilm"],
+        ["* Projeto de fã, não oficial. Star Wars é marca da Lucasfilm Ltd., empresa da Disney.", "Star Wars Battle Pod e seu logotipo pertencem à Bandai Namco e à Lucasfilm."]);
+
     static string Hint(params string[] parts) => string.Join("     ", parts);
     static string Move => "▲ ▼ " + Pick("move", "mover", "выбор", "pindah", "เลื่อน", "mover");
     static string Exit => "Esc / B " + Pick("close", "cerrar", "закрыть", "tutup", "ปิด", "fechar");
