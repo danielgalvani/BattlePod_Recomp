@@ -4,9 +4,8 @@
 
 - **Como jogar:** `BattlePod.exe`, na pasta do jogo. Não usa o TeknoParrot nem nada do D:.
 - **Código:** `<Projetos>\BattlePod_Recomp`. Compilar, testar e instalar com `Instalar.ps1`.
-- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 7):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas, fim do uso do `teknoparrot.ini`, troca de botões e inversões pelo menu, ícone, logotipo, aviso de marcas, tela de instalação do jogo e release (`Publicar.ps1`).
+- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 8):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas, fim do uso do `teknoparrot.ini`, troca de botões e inversões pelo menu, ícone, logotipo, aviso de marcas, tela de instalação do jogo e release (`Publicar.ps1`), versão do programa no menu.
 - **Versão do jogo:** 1.00 (2014), com as 5 fases originais. Ver "Versão do jogo e montagem do zero".
-- **Na branch `versao`:** versão do programa no menu, na tela de instalação, no log e no nome do zip. Aprovado pelo usuário.
 - **Escolhas do menu:** ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows. `Camera` está no mesmo arquivo, sem item no menu.
 - **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos pode ir direto na `main`.
 - **Versão japonesa do jogo:** resolução, opções do jogo, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.
@@ -200,6 +199,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - **Versão:** reconhece a 1.00 pelo CRC32 dos dois executáveis. Com outra, avisa e deixa instalar.
 - **Release (`Publicar.ps1`):** `BattlePod.exe` com o .NET embutido (cerca de 66 MB), as duas DLLs, `README.txt` (feito de `Docs\README-release.txt`) e licenças. Gera também `bin\release\BattlePod-<versão>.zip`, sempre da pasta limpa, para nunca levar o jogo. O `Instalar.ps1` continua usando o executável pequeno, que precisa do .NET 8 instalado.
 - **Versão do programa:** só em `App\App.csproj` (`Version`); mudar a cada release. Começou em 0.9.0, para não ser confundida com a versão 1.00 do jogo e deixar a 1.0 para a publicação.
+- **Privacidade:** os dados de depuração do `BattlePod.exe` levavam o caminho das pastas de quem compilou, com o nome do usuário do Windows. Corrigido com `PathMap` e `EnableSourceLink` no `App.csproj`, antes da primeira release. Eles vão compactados: uma busca simples no arquivo não os mostra. O `Publicar.ps1` os abre e para com erro se achar o caminho do repositório ou a pasta do usuário.
 - **Fora da release:** o jogo exige Visual C++ 2010 SP1 x64 e DirectX de junho de 2010. A tela avisa se faltarem. A `BattlePodIO.dll` passou a ser compilada com `/MT`, para não exigir o Visual C++ 2015 ou mais novo.
 - **Testado em 26/12/2026** com o zip da 1.00: cancelamento no meio removeu tudo; instalação em 22 a 38 s, 589 arquivos idênticos; menu aberto com o foco. A partir do zip da release, em português e com uma pasta real como origem: 17 s, arquivos idênticos, origem intacta. Não testado em computador sem os componentes.
 
@@ -208,7 +208,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
 - Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
 - Antes de tornar público: revisar o que a GameDll traz do OpenParrot e trocar o ícone e a imagem do menu, que são o logotipo oficial, por arte própria.
-- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa), 5 (seções do menu e opções do jogo), 6 (controles, ícone, logotipo e aviso de marcas) e 7 (instalação do jogo e release). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
+- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa), 5 (seções do menu e opções do jogo), 6 (controles, ícone, logotipo e aviso de marcas), 7 (instalação do jogo e release) e 8 (versão no menu). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
 
 ### Ideias em aberto
 
