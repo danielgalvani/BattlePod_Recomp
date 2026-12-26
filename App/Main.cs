@@ -58,8 +58,9 @@ static class App
                 var demo = Item(() => Texts.DemoVolume, MenuKind.Slider, GameOptions.DemoVolume);
                 var freePlay = Item(() => Texts.FreePlay, MenuKind.Radio, GameOptions.FreePlay);
                 var language = Item(() => Texts.LanguageTitle, MenuKind.List, GameOptions.Language, index => Texts.Language = index);
+                var controls = new ControlsPage(root);
                 menu = StartMenu.Ask(() => { controller.Read(); return ExitControl.ReadInput(0x1B, controller.Slot); },
-                    new(() => Texts.General, language), new(() => Texts.Game, difficulty, volume, demo, freePlay), new(() => Texts.Graphics, gpu, resolution, screenMode));
+                    new(() => Texts.General, language), new(() => Texts.Game, difficulty, volume, demo, freePlay), controls.Page, new(() => Texts.Graphics, gpu, resolution, screenMode));
                 if (menu == null) return 0;
                 if (gpus.Count > 1)
                 {
@@ -68,12 +69,13 @@ static class App
                 }
                 size = resolution.Selected;
                 mode = screenMode.Selected;
-                Settings.Save(root, ("Resolution", sizes[size]), ("Mode", Resolution.Modes[mode]),
+                Settings.Save(root, [.. controls.Values, ("Resolution", sizes[size]), ("Mode", Resolution.Modes[mode]),
                     (GameOptions.Difficulty.Key, GameOptions.Difficulty.Values[difficulty.Selected]),
                     (GameOptions.Volume.Key, GameOptions.Volume.Values[volume.Selected]),
                     (GameOptions.DemoVolume.Key, GameOptions.DemoVolume.Values[demo.Selected]),
                     (GameOptions.FreePlay.Key, GameOptions.FreePlay.Values[freePlay.Selected]),
-                    (GameOptions.Language.Key, GameOptions.Language.Values[language.Selected]));
+                    (GameOptions.Language.Key, GameOptions.Language.Values[language.Selected])]);
+                controller.Configure(root);
             }
 
             // O Gerenciador de Tarefas mostra o nome do arquivo: abre uma cópia idêntica com o nosso nome.
@@ -115,6 +117,8 @@ static class App
             if (choice != null) Write(log, choice);
             Write(log, $"Resolução: {sizes[size]}, tela: {Resolution.Modes[mode]}");
             Write(log, "Opções do jogo: " + string.Join(", ", GameOptions.All.Select(option => $"{option.Key}={Settings.Load(root, option.Key) ?? "padrão"}")));
+            Write(log, "Controle: " + string.Join(", ", Bindings.Keys.Select((key, action) => $"{key}={PadButtons.Names[Bindings.Index(root, action)]}")) +
+                $", ReverseY={(Controller.ReverseY(root) ? "on" : "off")}, ReverseThrottle={(Controller.ReverseThrottle(root) ? "on" : "off")}");
             Write(log, "Câmera: " + (camera ? "liberada" : "bloqueada"));
             Write(log, $"Servidor JVS pronto. PID {Environment.ProcessId}");
 

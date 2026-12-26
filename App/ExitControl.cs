@@ -109,7 +109,8 @@ static class ExitControl
             Down(0x25) || Button(0x0004) || pad.LX < -16000, Down(0x27) || Button(0x0008) || pad.LX > 16000,
             Down(0x26) || Button(0x0001) || pad.LY > 16000, Down(0x28) || Button(0x0002) || pad.LY < -16000,
             // Só no menu inicial: Page Up ou LB, Page Down ou RB, F5 ou Start.
-            Down(0x21) || Button(0x0100), Down(0x22) || Button(0x0200), Down(0x74) || Button(0x0010));
+            Down(0x21) || Button(0x0100), Down(0x22) || Button(0x0200), Down(0x74) || Button(0x0010),
+            Down(key), PadButtons.Pressed(pad));
     }
 
     static void CloseAll(Process launcher, string gameRoot, Action<string> log)

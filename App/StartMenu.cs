@@ -26,6 +26,7 @@ sealed class StartMenu : Form
         state = new MenuState(pages);
         scale = Math.Clamp(area.Height / 1080f, 0.6f, 3f);
         Text = "Battle Pod";
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
         AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
@@ -57,7 +58,8 @@ sealed class StartMenu : Form
         MouseClick += (_, e) =>
         {
             if (starting.IsRunning) return;
-            if (state.Open >= 0)
+            if (state.Capture >= 0) state.CancelCapture();
+            else if (state.Open >= 0)
             {
                 if (OptionAt(e.Location) is int option and >= 0) state.Choose(option); else state.CloseList();
             }
@@ -67,6 +69,7 @@ sealed class StartMenu : Form
             else if (ItemAt(e.Location) is int item and >= 0)
             {
                 if (state.Items[item].Kind == MenuKind.List) state.OpenList(item);
+                else if (state.Items[item].Kind >= MenuKind.Button) state.Activate(item);
                 else if (RadioAt(item, e.Location) is int mark and >= 0) state.Set(item, mark);
             }
             Invalidate();
@@ -77,7 +80,7 @@ sealed class StartMenu : Form
     int S(int value) => (int)Math.Round(value * scale);
 
     Rectangle Tab(int index) => new(S(40) + index * S(680) / state.Pages.Count, S(184), S(680) / state.Pages.Count, S(54));
-    Rectangle Box(int item) => state.Items[item].Kind == MenuKind.Radio
+    Rectangle Box(int item) => state.Pages[state.Page].Compact ? new(S(120), S(262 + 44 * item), S(520), S(38)) : state.Items[item].Kind == MenuKind.Radio
         ? new(S(40), S(288 + 88 * item), S(680), S(52)) : new(S(120), S(288 + 88 * item), S(520), S(52));
     // Opção da lista aberta
     Rectangle Option(int index) { var box = Box(state.Open); return new(box.X, box.Bottom + index * S(44), box.Width, S(44)); }
@@ -162,6 +165,7 @@ sealed class StartMenu : Form
         using var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         using var left = new StringFormat(StringFormatFlags.NoWrap)
             { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
+        using var right = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center };
         g.DrawRectangle(border, S(2), S(2), Width - S(5), Height - S(5));
         g.DrawString("STAR WARS", over, accent, new RectangleF(0, S(26), Width, S(40)), center);
         g.DrawString("BATTLE POD", title, Brushes.White, new RectangleF(0, S(60), Width, S(96)), center);
@@ -189,6 +193,13 @@ sealed class StartMenu : Form
             var item = state.Items[i];
             var box = Box(i);
             bool focused = state.Focus == i && state.Open < 0 && !busy;
+            if (item.Kind >= MenuKind.Button)
+            {
+                Row(box, item.Title, focused);
+                string value = state.Capture == i ? Texts.PressButton : item.Kind == MenuKind.Command ? "" : item.Options[item.Selected];
+                g.DrawString(value, option, focused ? Brushes.Black : busy ? muted : accent, new RectangleF(box.X, box.Y, box.Width - S(16), box.Height), right);
+                continue;
+            }
             g.DrawString(item.Title, hint, muted, new RectangleF(0, box.Y - S(34), Width, S(32)), center);
             if (item.Kind == MenuKind.List)
             {
@@ -235,12 +246,12 @@ sealed class StartMenu : Form
         g.DrawString(busy ? Texts.Starting : Texts.Start, label, onPlay ? Brushes.Black : Brushes.White, play, center);
         if (busy) return;
         g.DrawString("×", label, muted, close, center);
-        string keys = state.Open >= 0 ? Texts.ListHint
+        string keys = state.Capture >= 0 ? Texts.CaptureHint : state.Open >= 0 ? Texts.ListHint
             : onTabs ? Texts.TabsHint
-            : state.Current is { Kind: not MenuKind.List } ? Texts.AdjustHint
+            : state.Current is { Kind: MenuKind.Radio or MenuKind.Slider or MenuKind.Toggle } ? Texts.AdjustHint
             : Texts.ItemHint;
         g.DrawString(keys, hint, muted, new RectangleF(0, S(740), Width, S(36)), center);
-        g.DrawString(Texts.AnywhereHint, hint, muted, new RectangleF(0, S(778), Width, S(36)), center);
+        if (state.Capture < 0) g.DrawString(Texts.AnywhereHint, hint, muted, new RectangleF(0, S(778), Width, S(36)), center);
         if (state.Open < 0) return;
         var options = state.Items[state.Open].Options;
         for (int i = 0; i < options.Count; i++) Row(Option(i), options[i], i == state.Highlight);

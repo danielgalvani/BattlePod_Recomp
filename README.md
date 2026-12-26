@@ -4,16 +4,16 @@ Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O re
 
 ## Recursos
 
-- **Menu inicial**, pelo teclado, controle ou mouse, com as seções Geral, Jogo e Gráficos. As escolhas ficam guardadas para a próxima vez.
+- **Menu inicial**, pelo teclado, controle ou mouse, com as seções Geral, Jogo, Controles e Gráficos. As escolhas ficam guardadas para a próxima vez.
 - **Idioma:** inglês (padrão), espanhol, russo, indonésio, tailandês e português. Muda o menu, a tela de pausa e os textos que o jogo tem traduzidos. O jogo não tem português: nesse caso, só o menu e a pausa mudam, e ele fica em inglês.
 - **Dificuldade:** cinco níveis, de "Sem morrer" a "Muito difícil". Muda quanto dano a nave aguenta.
 - **Volume** do jogo e da demonstração, separados.
-- **Free Play:** ligado por padrão. Desligado, o jogo pede fichas: Back no controle ou 5 no teclado.
+- **Free Play:** ligado por padrão. Desligado, o jogo pede fichas: Back no controle (pode ser trocado) ou 5 no teclado.
 - **Placa de vídeo:** escolha entre as placas do computador.
 - **Resolução:** de 1280x720 a 3840x2160, conforme o tamanho da tela.
 - **Modo de tela:** janela, tela cheia sem borda ou tela cheia exclusiva.
 - **Pausa:** o jogo de arcade não tem. Aqui, Esc para a imagem e o som e abre as opções Continuar e Sair. Ao trocar de programa, o jogo continua pausado.
-- **Controle** compatível com XInput, como o do Xbox.
+- **Controle** compatível com XInput, como o do Xbox. O menu permite trocar os botões e inverter a mira vertical e o acelerador.
 - **Câmera desativada por padrão**, por privacidade (veja abaixo).
 
 A pausa, a escolha da resolução, as opções de idioma, dificuldade, volume e Free Play do jogo e o bloqueio da câmera não funcionam na versão japonesa.
@@ -25,9 +25,23 @@ As escolhas do menu ficam no arquivo `BattlePod.ini`, ao lado do `BattlePod.exe`
 | Linha | Efeito |
 |---|---|
 | `Camera=on` | Libera a câmera do computador (veja abaixo) |
-| `ReverseY=off` | Desfaz a inversão do eixo vertical da mira |
-| `ReverseThrottle=on` | Inverte o acelerador |
 | `ExitKey=0x1B` | Tecla de pausa, em código hexadecimal do Windows (0x1B é Esc) |
+
+## Controles
+
+| Ação | Botão padrão | Pode trocar no menu |
+|---|---|---|
+| Mirar e pilotar | Analógico esquerdo | Só inverter o eixo vertical |
+| Acelerar e frear | Analógico direito, cima e baixo | Só inverter |
+| Atirar | RT | Sim |
+| Arma secundária | A | Sim |
+| Mudar visão | Direcional esquerdo | Sim |
+| Iniciar | Start | Sim |
+| Ficha, com o Free Play desligado | Back, ou 5 no teclado | Só o do controle |
+| Pausa | Esc no teclado | Só no `BattlePod.ini` |
+| Menu de operador: teste, serviço, navegar e confirmar | L3, R3, direcional cima/baixo e X | Não |
+
+Um botão do menu de operador perde essa função se for escolhido para outra ação. Não é possível jogar só pelo teclado.
 
 ## Privacidade: câmera do computador
 
@@ -111,5 +125,6 @@ Todo o repositório é distribuído sob a GPL-3.0, em `LICENSE`. Os componentes 
 - **Star Wars** e todos os nomes, personagens e elementos relacionados são marcas registradas e/ou direitos autorais da Lucasfilm Ltd., empresa da The Walt Disney Company.
 - **Star Wars Battle Pod** é um jogo de arcade desenvolvido e publicado pela Bandai Namco sob licença. Bandai Namco e Namco são marcas de seus respectivos donos.
 - Unreal Engine é marca da Epic Games. Windows, DirectX, Xbox e .NET são marcas da Microsoft. As demais marcas pertencem a seus respectivos donos.
+- O ícone do programa usa o logotipo do jogo, que pertence a seus donos e não é coberto pela licença deste projeto.
 - Este repositório não inclui o jogo, seus arquivos, chaves ou dados, nem indica onde obtê-los. Use apenas com uma cópia que você tenha o direito de usar.
 - O software é fornecido como está, sem garantia de qualquer tipo.

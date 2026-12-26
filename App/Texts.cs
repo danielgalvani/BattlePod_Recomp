@@ -39,14 +39,32 @@ static class Texts
     public static string Volume => Pick("GAME VOLUME", "VOLUMEN DEL JUEGO", "ГРОМКОСТЬ ИГРЫ", "VOLUME PERMAINAN", "ระดับเสียงเกม", "VOLUME DO JOGO");
     public static string DemoVolume => Pick("DEMO VOLUME", "VOLUMEN DE LA DEMOSTRACIÓN", "ГРОМКОСТЬ ДЕМОНСТРАЦИИ", "VOLUME DEMO", "ระดับเสียงเดโม", "VOLUME DA DEMONSTRAÇÃO");
     public static string FreePlay => "FREE PLAY";
-    // Desligado, mostra como colocar ficha: Back no controle ou 5 no teclado.
+    // Desligado, mostra como colocar ficha: o botão escolhido no controle ou 5 no teclado.
+    public static string CoinButton { get; set; } = "Back";
     public static string[] FreePlayNames => Pick<string[]>(
-        ["On", "Off (coin: Back / 5)"],
-        ["Sí", "No (ficha: Back / 5)"],
-        ["Вкл.", "Выкл. (жетон: Back / 5)"],
-        ["Aktif", "Nonaktif (koin: Back / 5)"],
-        ["เปิด", "ปิด (หยอดเหรียญ: Back / 5)"],
-        ["Ligado", "Desligado (ficha: Back / 5)"]);
+        ["On", $"Off (coin: {CoinButton} / 5)"],
+        ["Sí", $"No (ficha: {CoinButton} / 5)"],
+        ["Вкл.", $"Выкл. (жетон: {CoinButton} / 5)"],
+        ["Aktif", $"Nonaktif (koin: {CoinButton} / 5)"],
+        ["เปิด", $"ปิด (หยอดเหรียญ: {CoinButton} / 5)"],
+        ["Ligado", $"Desligado (ficha: {CoinButton} / 5)"]);
+
+    public static string Controls => Pick("CONTROLS", "CONTROLES", "УПРАВЛЕНИЕ", "KONTROL", "การควบคุม", "CONTROLES");
+    // Mesma ordem de Bindings.Keys.
+    public static string[] Actions => Pick<string[]>(
+        ["Fire", "Secondary weapon", "Change view", "Start", "Coin"],
+        ["Disparar", "Arma secundaria", "Cambiar vista", "Iniciar", "Ficha"],
+        ["Огонь", "Второе оружие", "Сменить вид", "Старт", "Жетон"],
+        ["Tembak", "Senjata sekunder", "Ganti tampilan", "Mulai", "Koin"],
+        ["ยิง", "อาวุธรอง", "เปลี่ยนมุมมอง", "เริ่ม", "หยอดเหรียญ"],
+        ["Atirar", "Arma secundária", "Mudar visão", "Iniciar", "Ficha"]);
+    public static string ReverseY => Pick("Invert vertical aim", "Invertir mira vertical", "Инверсия по вертикали", "Balik bidikan vertikal", "กลับทิศเล็งแนวตั้ง", "Inverter mira vertical");
+    public static string ReverseThrottle => Pick("Invert throttle", "Invertir acelerador", "Инверсия газа", "Balik tuas gas", "กลับทิศคันเร่ง", "Inverter acelerador");
+    public static string[] NoYes => Pick<string[]>(["No", "Yes"], ["No", "Sí"], ["Нет", "Да"], ["Tidak", "Ya"], ["ไม่", "ใช่"], ["Não", "Sim"]);
+    public static string Restore => Pick("Restore defaults", "Restaurar valores", "Сбросить настройки", "Kembalikan bawaan", "คืนค่าเริ่มต้น", "Restaurar padrão");
+    public static string PressButton => Pick("Press a button...", "Pulsa un botón...", "Нажмите кнопку...", "Tekan tombol...", "กดปุ่ม...", "Aperte um botão...");
+    public static string CaptureHint => Pick("Press the new button on the controller     Esc cancel", "Pulsa el nuevo botón del mando     Esc cancelar",
+        "Нажмите новую кнопку на геймпаде     Esc отмена", "Tekan tombol baru di kontroler     Esc batal", "กดปุ่มใหม่บนจอย     Esc ยกเลิก", "Aperte o novo botão no controle     Esc cancelar");
     public static string LanguageTitle => Pick("LANGUAGE", "IDIOMA", "ЯЗЫК", "BAHASA", "ภาษา", "IDIOMA");
 
     public static string Start => Pick("Start game", "Iniciar juego", "Начать игру", "Mulai", "เริ่มเกม", "Iniciar jogo");
