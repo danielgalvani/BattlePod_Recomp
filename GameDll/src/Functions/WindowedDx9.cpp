@@ -127,11 +127,99 @@ static HRESULT PresentCentered(IDirect3DDevice9* self, CONST RECT* source, CONST
 	return result;
 }
 
+// BattlePod: em "fullscreen" o DirectX assume o monitor (modo exclusivo) na resolução atual da tela.
+// O jogo continua achando que está em janela; só o dispositivo muda. Se o DirectX recusar, fica como borderless.
+static bool Exclusive = false;       // Pedido no menu
+static bool ExclusiveActive = false; // Aceito pelo DirectX
+static IDirect3DSurface9* FrameCopy = nullptr;
+
+static bool MakeExclusive(const D3DPRESENT_PARAMETERS& game, D3DPRESENT_PARAMETERS& screen)
+{
+	DEVMODEW current = {};
+	current.dmSize = sizeof(current);
+	if (!EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &current)) return false;
+	if (game.BackBufferWidth > current.dmPelsWidth || game.BackBufferHeight > current.dmPelsHeight) return false;
+	screen = game;
+	screen.Windowed = FALSE;
+	screen.BackBufferWidth = current.dmPelsWidth;
+	screen.BackBufferHeight = current.dmPelsHeight;
+	screen.FullScreen_RefreshRateInHz = current.dmDisplayFrequency;
+	screen.BackBufferCount = 1;
+	screen.SwapEffect = D3DSWAPEFFECT_DISCARD;
+	return true;
+}
+
+static void ReleaseFrameCopy()
+{
+	if (FrameCopy) FrameCopy->lpVtbl->Release(FrameCopy);
+	FrameCopy = nullptr;
+}
+
+// O Windows deixa a janela exclusiva por cima de tudo mesmo sem foco. Ao trocar de programa, ela é minimizada.
+// Só depois de já ter tido o foco: na abertura o launcher pode estar na frente.
+static void MinimizeWithoutFocus(IDirect3DDevice9* self)
+{
+	static bool focused = false;
+	static ULONGLONG lostAt = 0;
+	DWORD process = 0;
+	GetWindowThreadProcessId(GetForegroundWindow(), &process);
+	if (process == GetCurrentProcessId())
+	{
+		focused = true;
+		lostAt = 0;
+		return;
+	}
+	if (!focused) return;
+	if (!lostAt) lostAt = GetTickCount64();
+	if (GetTickCount64() - lostAt < 200) return; // Ignora trocas passageiras
+	focused = false;
+	lostAt = 0;
+	D3DDEVICE_CREATION_PARAMETERS created = {};
+	self->lpVtbl->GetCreationParameters(self, &created);
+	ShowWindowAsync(created.hFocusWindow, SW_SHOWMINNOACTIVE);
+	Trace("video sem foco: minimizado");
+}
+
+// No modo exclusivo o Present não recorta nem amplia: a imagem é copiada e ampliada antes, em 16:9 e com faixas pretas.
+static HRESULT PresentExclusive(IDirect3DDevice9* self, CONST RECT* source)
+{
+	MinimizeWithoutFocus(self);
+	IDirect3DSurface9* back = nullptr;
+	if (SUCCEEDED(self->lpVtbl->GetBackBuffer(self, 0, 0, D3DBACKBUFFER_TYPE_MONO, &back)))
+	{
+		D3DSURFACE_DESC screen = {}, copy = {};
+		back->lpVtbl->GetDesc(back, &screen);
+		RECT from = { 0, 0, (LONG)screen.Width, (LONG)screen.Height };
+		if (source) from = *source;
+		const LONG width = min((LONG)screen.Width, (LONG)screen.Height * 16 / 9), height = min((LONG)screen.Height, (LONG)screen.Width * 9 / 16);
+		RECT image;
+		image.left = ((LONG)screen.Width - width) / 2;
+		image.top = ((LONG)screen.Height - height) / 2;
+		image.right = image.left + width;
+		image.bottom = image.top + height;
+		if (FrameCopy) FrameCopy->lpVtbl->GetDesc(FrameCopy, &copy);
+		if (copy.Width != (UINT)(from.right - from.left) || copy.Height != (UINT)(from.bottom - from.top))
+		{
+			ReleaseFrameCopy();
+			self->lpVtbl->CreateRenderTarget(self, from.right - from.left, from.bottom - from.top, screen.Format, D3DMULTISAMPLE_NONE, 0, FALSE, &FrameCopy, nullptr);
+		}
+		if (FrameCopy && SUCCEEDED(self->lpVtbl->StretchRect(self, back, &from, FrameCopy, nullptr, D3DTEXF_NONE)))
+		{
+			self->lpVtbl->ColorFill(self, back, nullptr, 0xFF000000);
+			self->lpVtbl->StretchRect(self, FrameCopy, nullptr, back, &image, D3DTEXF_LINEAR);
+		}
+		back->lpVtbl->Release(back);
+	}
+	return g_oldPresent(self, nullptr, nullptr, nullptr, nullptr);
+}
+
 static HRESULT WINAPI PresentWrap(IDirect3DDevice9* self, CONST RECT* pSourceRect, CONST RECT* pDestRect, HWND hDestWindowOverride, CONST RGNDATA* pDirtyRegion)
 {
 	if (FpsLimiterEnable)
 		FpsLimiter();
 
+	if (ExclusiveActive)
+		return PresentExclusive(self, pSourceRect);
 	if (Borderless)
 		return PresentCentered(self, pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion);
 
@@ -175,8 +263,8 @@ static void TraceBackBuffer(const char* origin, const D3DPRESENT_PARAMETERS* p, 
 	RECT client = {};
 	if (p->hDeviceWindow) GetClientRect(p->hDeviceWindow, &client);
 	char text[160];
-	sprintf_s(text, "video %s %ux%u janela=%ldx%ld efeito=%d hr=%08lX", origin, p->BackBufferWidth, p->BackBufferHeight,
-		client.right, client.bottom, p->SwapEffect, result);
+	sprintf_s(text, "video %s %ux%u janela=%ldx%ld efeito=%d %s %uHz hr=%08lX", origin, p->BackBufferWidth, p->BackBufferHeight,
+		client.right, client.bottom, p->SwapEffect, p->Windowed ? "janela" : "exclusivo", p->FullScreen_RefreshRateInHz, result);
 	Trace(text);
 }
 
@@ -200,6 +288,18 @@ static HRESULT WINAPI ResetWrap(IDirect3DDevice9* self, D3DPRESENT_PARAMETERS* p
 		g_EmptyTexture = nullptr;
 	}
 
+	ReleaseFrameCopy();
+	D3DPRESENT_PARAMETERS screen;
+	if (ExclusiveActive && MakeExclusive(*pPresentationParameters, screen))
+	{
+		// Sem foco o DirectX recusa por enquanto; o próprio jogo tenta de novo.
+		const HRESULT exclusive = g_oldReset(self, &screen);
+		static HRESULT traced = S_FALSE;
+		if (exclusive != traced) TraceBackBuffer("Reset", &screen, exclusive);
+		traced = exclusive;
+		return exclusive;
+	}
+	ExclusiveActive = false;
 	const HRESULT hr = g_oldReset(self, pPresentationParameters);
 	TraceBackBuffer("Reset", pPresentationParameters, hr);
 	return hr;
@@ -223,8 +323,19 @@ static HRESULT WINAPI CreateDeviceWrap(IDirect3D9* self, UINT Adapter, D3DDEVTYP
 		pPresentationParameters->BackBufferFormat = D3DFMT_X8R8G8B8;
 	}
 
-	HRESULT hr = g_oldCreateDevice(self, Adapter, DeviceType, hFocusWindow, BehaviorFlags, pPresentationParameters, ppReturnedDeviceInterface);
-	TraceBackBuffer("CreateDevice", pPresentationParameters, hr);
+	HRESULT hr = E_FAIL;
+	D3DPRESENT_PARAMETERS screen;
+	if (Exclusive && MakeExclusive(*pPresentationParameters, screen))
+	{
+		hr = g_oldCreateDevice(self, Adapter, DeviceType, hFocusWindow, BehaviorFlags, &screen, ppReturnedDeviceInterface);
+		TraceBackBuffer("CreateDevice", &screen, hr);
+		ExclusiveActive = SUCCEEDED(hr);
+	}
+	if (!ExclusiveActive)
+	{
+		hr = g_oldCreateDevice(self, Adapter, DeviceType, hFocusWindow, BehaviorFlags, pPresentationParameters, ppReturnedDeviceInterface);
+		TraceBackBuffer("CreateDevice", pPresentationParameters, hr);
+	}
 
 	if (*ppReturnedDeviceInterface)
 	{
@@ -283,7 +394,8 @@ static InitFunction initFunc([]()
 
 	char mode[16];
 	const DWORD modeLength = GetEnvironmentVariableA("BATTLEPOD_MODE", mode, sizeof(mode));
-	Borderless = modeLength && modeLength < sizeof(mode) && strcmp(mode, "borderless") == 0;
+	Exclusive = modeLength && modeLength < sizeof(mode) && strcmp(mode, "fullscreen") == 0;
+	Borderless = Exclusive || (modeLength && modeLength < sizeof(mode) && strcmp(mode, "borderless") == 0);
 
 	// Make local variables for speed
 	Windowed = ToBool(config["General"]["Windowed"]);

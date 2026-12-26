@@ -40,8 +40,7 @@ sealed class StartMenu : Form
         Size = new Size(S(760), S(750));
         Location = new Point(area.X + (area.Width - Width) / 2, area.Y + (area.Height - Height) / 2);
         boxes = [new Rectangle(S(120), S(228), S(520), S(60)), new Rectangle(S(120), S(338), S(520), S(60))];
-        int each = S(680) / Resolution.Modes.Length;
-        radios = Resolution.Modes.Select((_, i) => new Rectangle(S(40) + i * each, S(446), each, S(48))).ToArray();
+        radios = [new Rectangle(S(40), S(446), S(190), S(48)), new Rectangle(S(230), S(446), S(290), S(48)), new Rectangle(S(520), S(446), S(200), S(48))];
         play = new Rectangle(S(200), S(524), S(360), S(92));
         close = new Rectangle(Width - S(60), S(12), S(48), S(48));
         timer.Tick += (_, _) => Poll();
