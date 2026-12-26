@@ -1,0 +1,21 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OutDir>$(MSBuildThisFileDirectory)ClientIO\bin\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)ClientIO\obj\</IntDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Remove="@(ProjectReference)" />
+  </ItemGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>BATTLEPOD_IO;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)BattlePodIO;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <ImportLibrary>$(OutDir)OpenParrot64.lib</ImportLibrary>
+      <AdditionalDependencies>$(MSBuildThisFileDirectory)Build\BattlePodIO.lib;$(ProjectDir)..\build\bin\release\MinHook.lib;$(ProjectDir)..\build\bin\release\udis86.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <PreBuildEvent><Command></Command></PreBuildEvent>
+    <PostBuildEvent><Command></Command></PostBuildEvent>
+  </ItemDefinitionGroup>
+</Project>

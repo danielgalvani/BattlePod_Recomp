@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DefineConstants>BATTLEPOD_LIVE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../JvsStandalone/Program.cs;../../JvsStandalone/Controls.cs" />
+    <None Include="../Build/BattlePodIO.dll" Link="BattlePodIO.dll" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+</Project>

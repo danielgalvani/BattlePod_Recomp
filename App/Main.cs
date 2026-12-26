@@ -1,0 +1,114 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+
+static class App
+{
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
+
+    static int Main(string[] args)
+    {
+        if (args is ["--child"]) return 7; // Alvo inofensivo do autoteste
+        if (args is ["--close"]) return ExitControl.RequestClose() ? 0 : 2;
+        System.Windows.Forms.Application.SetHighDpiMode(System.Windows.Forms.HighDpiMode.PerMonitorV2);
+        bool quiet = args.Contains("--quiet");
+        TextWriter log = Console.Out;
+        string? session = null;
+        StartMenu? menu = null;
+        try
+        {
+            string root = FindRoot();
+            string bin = Path.Combine(root, "BattlePodStandalone", "ClientIO", "bin");
+            string own = Path.Combine(root, "BattlePodStandalone", "GameDll", "bin", "BattlePodGame.dll");
+            string core = args.Contains("--openparrot") ? Path.Combine(bin, "OpenParrot64.dll") : own;
+            string io = Path.Combine(bin, "BattlePodIO.dll");
+            string game = Path.Combine(root, "Launcher", "RSLauncher.exe");
+            foreach (string file in new[] { core, io, game })
+                if (!File.Exists(file)) throw new FileNotFoundException("Arquivo não encontrado: " + file);
+            var library = NativeLibrary.Load(io);
+            NativeLibrary.SetDllImportResolver(typeof(App).Assembly,
+                (name, _, _) => name == "BattlePodIO.dll" ? library : IntPtr.Zero);
+
+            Environment.SetEnvironmentVariable("PATH", bin + ";" + Environment.GetEnvironmentVariable("PATH"));
+            if (args.Contains("--test")) { SelfTest.Run(io, own); return 0; }
+
+            foreach (string name in new[] { "RSLauncher", "BattlePodLauncher", "SWArcGame-Win64-Shipping", "OpenParrotLoader64", "TeknoParrotUi" })
+                if (Process.GetProcessesByName(name).Length != 0)
+                    throw new InvalidOperationException($"Feche {name} antes de iniciar o Battle Pod.");
+
+            string ini = Path.Combine(root, "Launcher", "teknoparrot.ini");
+            var controller = new Controller(ini);
+            if (!args.Contains("--play")) // --play abre o jogo direto, sem o menu
+            {
+                menu = StartMenu.Ask(() => { controller.Read(); return ExitControl.ReadInput(0x1B, controller.Slot); });
+                if (menu == null) return 0;
+            }
+
+            // O Gerenciador de Tarefas mostra o nome do arquivo: abre uma cópia idêntica com o nosso nome.
+            if (core == own) game = NamedCopy(game, "BattlePodLauncher.exe");
+
+            session = Path.Combine(root, "BattlePodStandalone", "App", "logs", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+            Directory.CreateDirectory(session);
+            log = TextWriter.Synchronized(new StreamWriter(Path.Combine(session, "launcher.log")) { AutoFlush = true });
+            using var jvsLog = new StreamWriter(Path.Combine(session, "jvs.log")) { AutoFlush = true };
+
+            // O RSLauncher e o jogo herdam este ambiente.
+            foreach (string name in new[] { "TP_REMOTETHREAD", "TP_POSTSTART_REMOTETHREAD_MS", "TP_ENTRYPOINT_REMOTETHREAD_MS",
+                                            "TP_LOADER_MANAGED_INIT", "TP_PRELOAD_DLL", "TP_DIRECTHOOK" })
+                Environment.SetEnvironmentVariable(name, null);
+            // O registro só tem este ajuste para RSLauncher.exe. Sem ele o Windows amplia e borra o jogo.
+            Environment.SetEnvironmentVariable("__COMPAT_LAYER", "HighDpiAware");
+            Environment.SetEnvironmentVariable("TP_GAME_WORKING_DIRECTORY", Path.GetDirectoryName(game));
+            Environment.SetEnvironmentVariable("BATTLEPOD_SERIAL_LOG", Path.Combine(session, "client.log"));
+
+            int exitKey = ExitControl.ReadKey(ini);
+            Environment.SetEnvironmentVariable("BATTLEPOD_EXIT_KEY", exitKey.ToString()); // A DLL esconde esta tecla do jogo
+
+            using var server = new JvsServer("", jvsLog, () =>
+            {
+                var current = controller.Read();
+                return (ExitControl.InputBlocked ? Controls.Map(default, false, false) : current, controller.Slot);
+            });
+            var serving = Task.Run(() => server.Run(TimeSpan.FromSeconds(60)));
+            Write(log, $"Servidor JVS pronto. PID {Environment.ProcessId}");
+
+            using var process = GameProcess.Start(game, "", core, message => Write(log, message));
+            Write(log, $"RSLauncher iniciado. PID {process.Id}");
+            ExitControl.Wait(process, root, exitKey,
+                () => controller.Slot, message => Write(log, message));
+            Write(log, $"RSLauncher encerrado: {process.HasExited}");
+            server.Stop(); serving.Wait(5000);
+            if (serving.IsCompletedSuccessfully && serving.Result is string failure)
+                throw new IOException("Comunicação JVS: " + failure);
+            Write(log, "Fim normal");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            if (ex is AggregateException { InnerException: { } inner }) ex = inner;
+            Write(log, "ERRO " + ex);
+            menu?.Finish();
+            if (!quiet && !args.Contains("--test"))
+                MessageBoxW(IntPtr.Zero, ex.Message + (session == null ? "" : "\n\nLog: " + session), "Battle Pod", 0x10);
+            return 1;
+        }
+        finally { menu?.Finish(); log.Flush(); }
+    }
+
+    static void Write(TextWriter log, string text) => log.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {text}");
+
+    static string NamedCopy(string original, string name)
+    {
+        string copy = Path.Combine(Path.GetDirectoryName(original)!, name);
+        if (!File.Exists(copy) || !File.ReadAllBytes(copy).AsSpan().SequenceEqual(File.ReadAllBytes(original)))
+            File.Copy(original, copy, overwrite: true);
+        return copy;
+    }
+
+    static string FindRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "Launcher", "RSLauncher.exe"))) return dir.FullName;
+        throw new DirectoryNotFoundException("Pasta do jogo não encontrada a partir de " + AppContext.BaseDirectory);
+    }
+}

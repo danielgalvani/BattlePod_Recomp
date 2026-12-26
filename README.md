@@ -1,0 +1,78 @@
+# BattlePod
+
+Código próprio do projeto que executa o Star Wars Battle Pod no Windows sem o TeknoParrot. Esta pasta não contém o jogo nem código de terceiros.
+
+## Pastas
+
+| Pasta | Conteúdo |
+|---|---|
+| `App` | `BattlePod.exe` (C#): menu inicial, servidor JVS, abertura do jogo, controle e confirmação de saída |
+| `BattlePodIO` | `BattlePodIO.dll` (C++): porta COM3 virtual usada pelo servidor e pelo jogo |
+| `Tests` | Testes da comunicação JVS e serial, sem abrir o jogo |
+| `Ferramentas` | Medição de acesso a disco com o Process Monitor, que não está incluído |
+| `Docs` | Notas de continuidade e documentação da BattlePodIO |
+| `Historico` | Servidor JVS original, scripts de compilação e inicializadores das etapas anteriores |
+
+## Compilar e instalar
+
+Requer o .NET 8 SDK e o Visual Studio 2022 Build Tools com C++ x64.
+
+    powershell -ExecutionPolicy Bypass -File Compilar.ps1
+    powershell -ExecutionPolicy Bypass -File Instalar.ps1
+
+`Compilar.ps1` gera tudo em `bin` e roda os testes, sem tocar no jogo. `Instalar.ps1` compila, testa e só então troca o `BattlePod.exe` da pasta do jogo, guardando o anterior em `bin\anterior`. Com `-BattlePodIO`, instala também a BattlePodIO.dll.
+
+Esta é a pasta principal do código. As cópias em `Star Wars Battle Pod\BattlePodStandalone\App` e `BattlePodIO` ficaram só como registro. `Instalar.ps1` também copia `Docs\RECOMP_NOTES.md` para a pasta do jogo: edite as notas aqui.
+
+Os scripts em `Historico` foram guardados como registro. Eles esperam a organização de pastas original e não funcionam a partir daqui.
+
+## O que não está aqui
+
+- **BattlePodGame.dll**, derivada do OpenParrot. Fica em `Star Wars Battle Pod\BattlePodStandalone\GameDll`, com a licença GPL-3.0. Ela contém também mudanças nossas: filtro da tecla Esc, título do launcher, uso da BattlePodIO e abertura mais rápida.
+- **O jogo**, o launcher e os scripts do fabricante.
+- **Binários** de terceiros, logs, saídas de compilação e cópias de referência.
+
+O `BattlePod.exe` precisa do jogo, da BattlePodGame.dll e da BattlePodIO.dll para funcionar.
+
+## Créditos e licenças de terceiros
+
+Este projeto só existe por causa do trabalho das equipes do TeknoParrot e do OpenParrot.
+
+### OpenParrot (GPL-3.0)
+
+[teknogods/OpenParrot](https://github.com/teknogods/OpenParrot), por NTA, avail, Reaver e colaboradores. Base usada: commit fc8ba63. A BattlePodGame.dll é uma versão reduzida e modificada dele e usa:
+
+- suporte ao Star Wars Battle Pod: `StarWars.cpp`, com a emulação da chave HASP, FreePlay e ajustes do launcher;
+- carregamento da DLL no jogo: `ES3XLauncherHook.cpp`, modificado para abrir mais rápido;
+- porta JVS: `amJvs.cpp`, modificado para usar a BattlePodIO;
+- modo janela: `WindowedDx9.cpp` e `WindowedDxgi.cpp`;
+- `DirectInputWrapper.cpp`, `FpsLimiter.cpp` e os utilitários (`PE`, `InitFunction`, `Utils`, `GameDetect`, `win64init.asm`);
+- entrada e identificação do jogo, reescritas em `Main.cpp` a partir de `dllmain.cpp`, `GameDetect.cpp` e `Global.cpp`.
+
+As etapas antigas também usaram o OpenParrotLoader e a OpenParrot64.dll completos. O método de carregar a DLL no ponto de entrada, em `App\GameProcess.cs`, segue a mesma técnica do loader, com código próprio.
+
+### TeknoParrotUI (GPL-3.0)
+
+Consultado pelo fork [mightymikem/TeknoParrotUI](https://github.com/mightymikem/TeknoParrotUI). O servidor JVS deste projeto (`App\JvsServer.cs` e `Historico\JvsStandalone\Program.cs`) foi escrito usando como referência `SerialPortHandler.cs`, `JvsHelper.cs`, `JvsPackageEmulator.cs` e `amJvsPipe.cs`. Os nomes `TeknoParrot_JVS` e `TeknoParrot_JvsState` e a identificação da placa JVS são os mesmos, para manter a compatibilidade. Uma comparação linha a linha não encontrou trechos copiados, além de linhas padrão do .NET e do Windows.
+
+### Outros componentes da BattlePodGame.dll
+
+| Componente | Autor | Licença |
+|---|---|---|
+| [MinHook](https://github.com/TsudaKageyu/minhook) | Tsuda Kageyu | BSD de 2 cláusulas |
+| Hacker Disassembler Engine | Vyacheslav Patkov | A indicada pelo MinHook |
+| injector e ini_parser | LINK/2012 (Denilson das Mercês Amorim) | Permissiva, no início de cada arquivo |
+| Limitador de quadros, via OpenParrot | [ThirteenAG/d3d9-wrapper](https://github.com/ThirteenAG/d3d9-wrapper) | A do projeto original |
+
+### Ao distribuir
+
+A BattlePodGame.dll só pode ser distribuída sob a GPL-3.0: com a licença, os avisos de autoria e o código-fonte correspondente. O código desta pasta ainda não tem licença definida. Como parte dele foi escrita tendo como referência projetos GPL-3.0, a opção mais segura antes de publicar é adotar a mesma licença.
+
+## Avisos legais
+
+- Projeto de fã, não oficial e sem fins lucrativos, voltado à preservação e à interoperabilidade. Não tem afiliação, patrocínio ou aprovação das empresas e dos projetos citados.
+- **Star Wars** e todos os nomes, personagens e elementos relacionados são marcas registradas e/ou direitos autorais da Lucasfilm Ltd., empresa da The Walt Disney Company.
+- **Star Wars Battle Pod** é um jogo de arcade desenvolvido e publicado pela Bandai Namco sob licença. Bandai Namco e Namco são marcas de seus respectivos donos.
+- Unreal Engine é marca da Epic Games. Windows, DirectX, Xbox e .NET são marcas da Microsoft. As demais marcas pertencem a seus respectivos donos.
+- Este repositório não inclui o jogo, seus arquivos, chaves ou dados, nem indica onde obtê-los. Use apenas com uma cópia que você tenha o direito de usar.
+- O software é fornecido como está, sem garantia de qualquer tipo.
