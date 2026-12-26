@@ -6,7 +6,7 @@ Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O re
 
 | Pasta | Conteúdo |
 |---|---|
-| `App` | `BattlePod.exe` (C#): menu inicial com escolha da placa de vídeo (gravada nas preferências gráficas do Windows), da resolução e do modo de tela, servidor JVS, abertura do jogo, controle e confirmação de saída |
+| `App` | `BattlePod.exe` (C#): menu inicial com escolha da placa de vídeo (gravada nas preferências gráficas do Windows), da resolução e do modo de tela, servidor JVS, abertura do jogo, controle, pausa e saída |
 | `BattlePodIO` | `BattlePodIO.dll` (C++): porta COM3 virtual usada pelo servidor e pelo jogo |
 | `GameDll` | `BattlePodGame.dll` (C++): carregada no launcher e no jogo. Derivada do OpenParrot; mudanças em `GameDll\NOTICE.md` |
 | `Tests` | Testes da comunicação JVS e serial, sem abrir o jogo |

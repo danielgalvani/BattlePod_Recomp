@@ -2,12 +2,13 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 
-// O jogo de arcade não tem opção de sair. A tecla ExitKey (Esc) abre uma pergunta;
+// O jogo de arcade não tem opção de pausar nem de sair. A tecla ExitKey (Esc) pausa e abre uma pergunta;
 // "BattlePod.exe --close" fecha sem perguntar.
 static class ExitControl
 {
     const string GameName = "SWArcGame-Win64-Shipping";
     const string CloseEvent = "BattlePod-Close";
+    const string PauseEvent = "BattlePod-Pause"; // Ligado: a BattlePodGame.dll mantém o jogo pausado
 
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -41,35 +42,53 @@ static class ExitControl
     public static void Wait(Process launcher, string gameRoot, int key, Func<int> slot, Action<string> log)
     {
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, CloseEvent);
+        using var pause = new EventWaitHandle(false, EventResetMode.ManualReset, PauseEvent);
         string? reason = null;
         bool wasDown = true; // Exige soltar a tecla antes de cada pergunta
         while (reason == null && !launcher.WaitForExit(30))
         {
             if (signal.WaitOne(0)) { reason = "comando --close"; break; }
             bool down = Down(key);
-            if (down && !wasDown && GameFocused(launcher, gameRoot))
+            if (down && !wasDown)
             {
-                log("Pergunta de saída aberta");
-                bool closeSignal = false;
+                if (!GameFocused(launcher, gameRoot)) continue; // Confere de novo enquanto a tecla estiver apertada
+                log("Jogo pausado");
+                bool closeSignal = false, lostFocus = false;
                 inputBlocked = true;
+                pause.Set();
                 try
                 {
-                    var (leave, answer) = ExitPrompt.Ask(GetForegroundWindow(), () => ReadInput(key, slot()), () =>
+                    bool leave;
+                    string answer;
+                    do
                     {
-                        if (signal.WaitOne(0)) { closeSignal = true; return true; }
-                        if (launcher.HasExited || !GameFocused(launcher, gameRoot)) return false;
-                        return null;
-                    });
+                        // Em outro programa a janela some, mas o jogo continua pausado até o usuário voltar.
+                        while (lostFocus && !launcher.HasExited && !GameFocused(launcher, gameRoot) && !closeSignal)
+                            closeSignal = signal.WaitOne(100);
+                        lostFocus = false;
+                        if (closeSignal) { (leave, answer) = (true, "--close"); break; }
+                        (leave, answer) = ExitPrompt.Ask(GetForegroundWindow(), () => ReadInput(key, slot()), () =>
+                        {
+                            if (signal.WaitOne(0)) { closeSignal = true; return true; }
+                            if (launcher.HasExited) return false;
+                            if (!GameFocused(launcher, gameRoot)) { lostFocus = true; return false; }
+                            return null;
+                        });
+                    } while (lostFocus && !launcher.HasExited);
                     if (leave) reason = closeSignal ? "comando --close" : $"confirmado na pergunta ({answer})";
                     else
                     {
-                        log($"Saída cancelada ({answer})");
+                        log($"Jogo retomado ({answer})");
                         // O botão que respondeu não pode chegar ao jogo.
                         var timer = Stopwatch.StartNew();
                         while (timer.ElapsedMilliseconds < 2000 && ReadInput(key, slot()) is { Confirm: true } or { Cancel: true }) Thread.Sleep(20);
                     }
                 }
-                finally { if (reason == null) inputBlocked = false; }
+                finally
+                {
+                    pause.Reset();
+                    if (reason == null) inputBlocked = false;
+                }
                 down = Down(key);
             }
             wasDown = down;

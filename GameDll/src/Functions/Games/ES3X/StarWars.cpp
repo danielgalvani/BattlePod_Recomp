@@ -278,6 +278,48 @@ static void BlockCamera(uintptr_t imageBase)
 	Trace("camera bloqueada");
 }
 
+// BattlePod: pausa. O BattlePod.exe liga e desliga o evento BattlePod-Pause.
+// +43B110 é a função do motor que responde se o jogo está pausado; +A21110, do som (Wwise), quantos trechos preparar agora.
+// Bloquear a mistura inteira não serve: a fila de comandos do som enche em segundos e o jogo trava à espera dela.
+static HANDLE pauseEvent;
+static int(__fastcall* IsPausedOriginal)(void* world);
+static int(__fastcall* SoundNeededOriginal)();
+
+static bool PauseRequested()
+{
+	return WaitForSingleObject(pauseEvent, 0) == WAIT_OBJECT_0;
+}
+
+static int __fastcall IsPausedHook(void* world)
+{
+	static bool last; // Só a linha principal do jogo chama esta função
+	const bool now = PauseRequested();
+	if (now != last)
+	{
+		last = now;
+		Trace(now ? "pausa ligada" : "pausa desligada");
+	}
+	return now ? 1 : IsPausedOriginal(world);
+}
+
+static int __fastcall SoundNeededHook()
+{
+	return PauseRequested() ? 0 : SoundNeededOriginal(); // Sem novos trechos, o som para e depois segue do mesmo ponto
+}
+
+static void EnablePause(uintptr_t imageBase)
+{
+	void* isPaused = (void*)(imageBase + 0x43B110);
+	void* soundNeeded = (void*)(imageBase + 0xA21110);
+	pauseEvent = CreateEventA(nullptr, TRUE, FALSE, "BattlePod-Pause");
+	const bool ready = pauseEvent && !memcmp(isPaused, "\x40\x53\x48\x83\xEC\x20\x33\xD2", 8) &&
+		!memcmp(soundNeeded, "\x48\x89\x5C\x24\x10\x57\x48\x83\xEC\x20", 10) &&
+		MH_CreateHook(isPaused, IsPausedHook, (void**)&IsPausedOriginal) == MH_OK &&
+		MH_CreateHook(soundNeeded, SoundNeededHook, (void**)&SoundNeededOriginal) == MH_OK &&
+		MH_EnableHook(isPaused) == MH_OK && MH_EnableHook(soundNeeded) == MH_OK;
+	Trace(ready ? "pausa disponivel" : "FALHA ao preparar a pausa");
+}
+
 extern LPCSTR hookPort;
 
 static InitFunction StarWarsJapEs3XFunc([]()
@@ -354,6 +396,7 @@ static InitFunction StarWarsEs3XFunc([]()
 		injector::MakeNOP(imageBase + 0xD82EE, 6, true);
 	}
 	BlockCamera(imageBase);
+	EnablePause(imageBase);
 
 }, GameID::StarWarsEs3X);
 
