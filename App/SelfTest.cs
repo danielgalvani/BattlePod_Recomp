@@ -13,6 +13,8 @@ static class SelfTest
         Console.WriteLine("Pergunta OK");
         Menu();
         Console.WriteLine("Menu OK. Placas: " + string.Join(" | ", Graphics.List().Select(gpu => gpu.Name)));
+        Install();
+        Console.WriteLine("Instalação OK. Componentes ausentes: " + string.Join(", ", GamePackage.MissingComponents().DefaultIfEmpty("nenhum")));
         string self = Environment.ProcessPath!;
         foreach (string target in new[] { dll, gameDll }.Where(File.Exists))
         using (var child = GameProcess.Start(self, "--child", target, Console.WriteLine))
@@ -175,6 +177,97 @@ static class SelfTest
         if (Graphics.Merge(null, 2) != "GpuPreference=2;" || Graphics.Parse("A=1;GpuPreference=1;") != 1 || Graphics.Parse(null) != 0 ||
             Graphics.Merge("SwapEffectUpgradeEnable=1;SpecificAdapter=1&2&3;GpuPreference=2;", 1) != "SwapEffectUpgradeEnable=1;GpuPreference=1;")
             throw new InvalidDataException("Preferência de placa");
+    }
+
+    // Pacotes pequenos e falsos, com a mesma organização do jogo.
+    static void Install()
+    {
+        string folder = Directory.CreateTempSubdirectory("BattlePod").FullName;
+        void Check(bool ok, string name) { if (!ok) throw new InvalidDataException("Instalação: " + name); }
+        try
+        {
+            string[] game = ["Launcher/RSLauncher.exe", "Launcher/Data/a.txt", "Binaries/Win64/SWArcGame-Win64-Shipping.exe", "init.txt", "vazio.bin"];
+            string[] ours = ["BattlePod.exe", "BattlePod.ini", "BattlePodStandalone/x.dll"];
+            string Zip(string name, IEnumerable<string> files)
+            {
+                string path = Path.Combine(folder, name);
+                using var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create);
+                foreach (string file in files)
+                {
+                    using var writer = new StreamWriter(zip.CreateEntry(file, System.IO.Compression.CompressionLevel.NoCompression).Open());
+                    if (!file.EndsWith(".bin")) writer.Write("conteudo de " + Path.GetFileName(file));
+                }
+                return path;
+            }
+            string Target(string name)
+            {
+                string path = Directory.CreateDirectory(Path.Combine(folder, name)).FullName;
+                File.WriteAllText(Path.Combine(path, "BattlePod.exe"), "nosso");
+                return path;
+            }
+            string[] Files(string path) => [.. Directory.GetFiles(path, "*", SearchOption.AllDirectories).Select(file => Path.GetRelativePath(path, file).Replace('\\', '/')).Order(StringComparer.Ordinal)];
+            void Copy(string source, string target, CancellationToken cancel = default)
+            {
+                using var package = GamePackage.Open(source, target) ?? throw new InvalidDataException("Instalação: jogo não encontrado");
+                long done = 0;
+                package.CopyTo(target, bytes => done = bytes, cancel);
+                Check(done == package.Size && package.Count == game.Length && !package.Known, "progresso");
+            }
+            void Fails<T>(string name, string source, string target, CancellationToken cancel = default) where T : Exception
+            {
+                try { Copy(source, target, cancel); }
+                catch (T) { Check(Files(target).SequenceEqual(["BattlePod.exe"]) && Directory.GetDirectories(target).Length == 0, name + ", limpeza"); return; }
+                Check(false, name);
+            }
+            string[] expected = [.. game.Append("BattlePod.exe").Order(StringComparer.Ordinal)];
+            void Complete(string name, string target) => Check(Files(target).SequenceEqual(expected) && File.ReadAllText(Path.Combine(target, "BattlePod.exe")) == "nosso" &&
+                File.ReadAllText(Path.Combine(target, "Launcher", "Data", "a.txt")) == "conteudo de a.txt", name);
+
+            string direct = Target("direto"), nested = Target("dentro"), copy = Target("pasta");
+            Copy(Zip("direto.zip", game.Concat(ours)), direct);
+            Complete("zip", direct);
+            string inside = Zip("dentro.zip", game.Concat(ours).Select(file => "Jogo/1.00/" + file).Append("leia.txt"));
+            Copy(inside, nested);
+            Complete("zip com pasta", nested);
+            System.IO.Compression.ZipFile.ExtractToDirectory(inside, Path.Combine(folder, "extraido"));
+            Copy(Path.Combine(folder, "extraido"), copy);
+            Complete("pasta", copy);
+
+            string clean = Target("limpa");
+            Fails<OperationCanceledException>("cancelar", inside, clean, new CancellationToken(true));
+            Fails<InvalidDataException>("caminho para fora da pasta", Zip("fora.zip", game.Append("../fora.txt")), clean);
+            Check(!File.Exists(Path.Combine(folder, "fora.txt")), "arquivo fora da pasta");
+            string damaged = Zip("danificado.zip", game);
+            byte[] bytes = File.ReadAllBytes(damaged);
+            bytes[bytes.AsSpan().IndexOf("conteudo de a.txt"u8)] ^= 1;
+            File.WriteAllBytes(damaged, bytes);
+            Fails<InvalidDataException>("arquivo danificado", damaged, clean);
+            Check(GamePackage.Open(Zip("outro.zip", ["a.txt", "Launcher/RSLauncher.exe"]), clean) == null && GamePackage.Open(Path.Combine(folder, "nada"), clean) == null, "sem jogo");
+            foreach (string wrong in new[] { Path.Combine(clean, "BattlePod.exe"), direct }) // Não é zip; e o destino dentro da origem
+                try { GamePackage.Open(wrong, Path.Combine(direct, "destino"))?.Dispose(); Check(false, wrong); }
+                catch (InvalidDataException ex) when (ex.Message == Texts.NotZip || ex.Message == Texts.Inside) { }
+
+            string images = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "BattlePod")).FullName;
+            var thread = new Thread(() =>
+            {
+                for (int i = 0; i < Texts.Languages.Length; i++)
+                {
+                    Texts.Language = i;
+                    void Picture(int number, string source, Func<string> status, bool error = false, double progress = -1, string[]? missing = null) =>
+                        InstallWindow.Save(Path.Combine(images, $"instalar-{GameOptions.Language.Values[i]}-{number}.png"), @"C:\Jogos\BattlePod", source, status, error, progress, missing);
+                    Picture(1, "", () => "", missing: ["Visual C++ 2010 SP1 x64", "DirectX End-User Runtimes (June 2010)"]);
+                    Picture(2, @"D:\Downloads\jogo.zip", () => Texts.Found(false, 589, 4112000000));
+                    Picture(3, @"D:\Downloads\jogo.zip", () => Texts.Copying(42), progress: 0.42);
+                    InstallWindow.Save(Path.Combine(images, $"instalar-{GameOptions.Language.Values[i]}-5.png"), @"C:\Jogos\BattlePod", @"D:\Downloads\jogo.zip", () => "", finished: true);
+                    Picture(4, @"D:\Downloads", () => Texts.NotFound, error: true);
+                }
+                Texts.Language = 0;
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+        }
+        finally { Directory.Delete(folder, true); }
     }
 
     static void ControlSettings()

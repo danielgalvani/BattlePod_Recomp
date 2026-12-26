@@ -18,13 +18,13 @@ static class App
         string? choice = null;
         try
         {
-            string root = FindRoot();
+            string root = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory); // O jogo fica na pasta do BattlePod.exe
             string bin = Path.Combine(root, "BattlePodStandalone", "ClientIO", "bin");
             string own = Path.Combine(root, "BattlePodStandalone", "GameDll", "bin", "BattlePodGame.dll");
             string core = args.Contains("--openparrot") ? Path.Combine(bin, "OpenParrot64.dll") : own;
             string io = Path.Combine(bin, "BattlePodIO.dll");
             string game = Path.Combine(root, "Launcher", "RSLauncher.exe");
-            foreach (string file in new[] { core, io, game })
+            foreach (string file in new[] { core, io })
                 if (!File.Exists(file)) throw new FileNotFoundException("Arquivo não encontrado: " + file);
             var library = NativeLibrary.Load(io);
             NativeLibrary.SetDllImportResolver(typeof(App).Assembly,
@@ -37,12 +37,19 @@ static class App
             foreach (string name in new[] { "RSLauncher", "BattlePodLauncher", "SWArcGame-Win64-Shipping", "OpenParrotLoader64", "TeknoParrotUi" })
                 if (Process.GetProcessesByName(name).Length != 0)
                     throw new InvalidOperationException(Texts.CloseFirst(name));
+            if (!File.Exists(game))
+            {
+                bool open = InstallWindow.Ask(root);
+                if (File.Exists(game)) Settings.Save(root, (GameOptions.Language.Key, GameOptions.Language.Values[Texts.Language]));
+                if (!open) return 0;
+            }
 
             var controller = new Controller(root);
             var screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds.Size;
             var sizes = Resolution.List(screen);
             int size = Resolution.Pick(sizes, Settings.Load(root, "Resolution"));
-            int mode = Math.Max(0, Array.IndexOf(Resolution.Modes, Settings.Load(root, "Mode")));
+            int mode = Array.IndexOf(Resolution.Modes, Settings.Load(root, "Mode"));
+            if (mode < 0) mode = Array.IndexOf(Resolution.Modes, "borderless"); // Padrão
             if (!args.Contains("--play")) // --play abre o jogo direto, sem o menu
             {
                 string gameExe = Path.Combine(root, "Binaries", "Win64", "SWArcGame-Win64-Shipping.exe");
@@ -77,6 +84,8 @@ static class App
                     (GameOptions.Language.Key, GameOptions.Language.Values[language.Selected])]);
                 controller.Configure(root);
             }
+
+            InstallWindow.Finish(); // Com --play não há menu para fechá-la
 
             // O Gerenciador de Tarefas mostra o nome do arquivo: abre uma cópia idêntica com o nosso nome.
             if (core == own) game = NamedCopy(game, "BattlePodLauncher.exe");
@@ -153,12 +162,5 @@ static class App
         if (!File.Exists(copy) || !File.ReadAllBytes(copy).AsSpan().SequenceEqual(File.ReadAllBytes(original)))
             File.Copy(original, copy, overwrite: true);
         return copy;
-    }
-
-    static string FindRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "Launcher", "RSLauncher.exe"))) return dir.FullName;
-        throw new DirectoryNotFoundException("Pasta do jogo não encontrada a partir de " + AppContext.BaseDirectory);
     }
 }

@@ -17,7 +17,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Main.cs;JvsServer.cs;GameProcess.cs;ExitControl.cs;ExitPrompt.cs;StartMenu.cs;MenuState.cs;Graphics.cs;Resolution.cs;Settings.cs;GameOptions.cs;Texts.cs;ControlsPage.cs;Theme.cs;SelfTest.cs" />
+    <Compile Include="Main.cs;JvsServer.cs;GameProcess.cs;ExitControl.cs;ExitPrompt.cs;GamePackage.cs;InstallWindow.cs;StartMenu.cs;MenuState.cs;Graphics.cs;Resolution.cs;Settings.cs;GameOptions.cs;Texts.cs;ControlsPage.cs;Theme.cs;SelfTest.cs" />
     <Compile Include="Controls.cs;NativeTransport.cs" />
     <EmbeddedResource Include="Recursos\BattlePod.png" LogicalName="BattlePod.png" />
   </ItemGroup>

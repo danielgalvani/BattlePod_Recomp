@@ -6,6 +6,7 @@
 - **Código:** `<Projetos>\BattlePod_Recomp`. Compilar, testar e instalar com `Instalar.ps1`.
 - **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 6):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas, fim do uso do `teknoparrot.ini`, troca de botões e inversões pelo menu, ícone, logotipo e aviso de marcas.
 - **Versão do jogo:** 1.00 (2014), com as 5 fases originais. Ver "Versão do jogo e montagem do zero".
+- **Na branch `instalador`:** tela de instalação do jogo e `Publicar.ps1`, que monta a release e o zip dela. Confirmado pelo usuário.
 - **Escolhas do menu:** ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows. `Camera` está no mesmo arquivo, sem item no menu.
 - **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos pode ir direto na `main`.
 - **Versão japonesa do jogo:** resolução, opções do jogo, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.
@@ -74,7 +75,7 @@ Etapa anterior ao `BattlePod.exe`. O modo Local continua disponível para compar
 ### Modo de tela
 
 - Pedido do usuário: três botões de opção no menu, um por vez, na branch `tela-cheia`. Hoje os nomes seguem o idioma do menu; em português, Janela, Tela cheia sem borda e Tela cheia. **Windowed**: janela no tamanho da resolução. **Borderless full screen**: janela cobrindo a tela toda. **Full screen**: modo exclusivo.
-- A escolha fica em `BattlePod.ini` (`Mode=`), vale também com `--play` e chega à DLL por `BATTLEPOD_MODE`. O padrão é `windowed`.
+- A escolha fica em `BattlePod.ini` (`Mode=`), vale também com `--play` e chega à DLL por `BATTLEPOD_MODE`. O padrão é `borderless`.
 - No Borderless, a janela tem o tamanho da tela e a resolução escolhida vira o tamanho do desenho (`BATTLEPOD_RENDER`). `PresentCentered`, em `WindowedDx9.cpp`, põe a imagem no centro em 16:9 e pinta as sobras de preto, sem distorcer.
 - Testado no jogo real em 26/12/2026, tela 2560x1600: janela 2560x1600 cobrindo a barra de tarefas, faixas pretas, demonstração 3D na proporção certa e pergunta de saída por cima do jogo. O usuário testou e confirmou em 26/12/2026.
 - **Full screen (exclusivo)**, na branch `tela-cheia-exclusiva`. O DirectX assume o monitor na resolução e na frequência atuais da tela; a resolução do menu define o desenho. `MakeExclusive` e `PresentExclusive`, em `WindowedDx9.cpp`, copiam a imagem, ampliam em 16:9 e completam com preto. O motor do jogo continua achando que está em janela. Se o DirectX recusar na abertura, fica como borderless.
@@ -189,6 +190,17 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - **Comparação com um zip da 1.00 obtido à parte pelo usuário:** os 589 arquivos do zip são idênticos (tamanho e CRC32) aos da pasta em uso. O zip tem a marca `[TP]` (TeknoParrot) no nome, portanto não prova ser uma cópia original da cabine. Cinco arquivos têm data de 2020 na pasta em uso e podem ter sido alterados antes de chegar a nós: `Startup.upk`, `SWArcGame.upk`, `DefaultEngine.ini`, `BaseEditor.ini` e `BaseSystemSettings.ini`.
 - **Montagem do zero, confirmada pelo usuário:** os 589 arquivos do zip mais 3 nossos bastam: `BattlePod.exe` na raiz, `BattlePodStandalone\ClientIO\bin\BattlePodIO.dll` e `BattlePodStandalone\GameDll\bin\BattlePodGame.dll`. `BattlePodLauncher.exe`, `BattlePod.ini` e os dados em `Launcher\OpenParrot` são criados sozinhos. O computador precisa do .NET 8 Desktop Runtime.
 - **O `Instalar.ps1` ainda não serve para uma pasta limpa:** ele copia antes as DLLs anteriores, que não existem nela. No teste, os 3 arquivos foram copiados à mão.
+
+### Instalação e release
+
+- **Quando aparece:** o `BattlePod.exe` não encontra `Launcher\RSLauncher.exe` na própria pasta. A tela (`App\InstallWindow.cs`) recebe um `.zip` ou uma pasta, pelos botões, digitando ou arrastando. Tem escolha de idioma, que passa para o menu. No fim, informa que a origem pode ser excluída e abre o menu; por decisão do usuário, não oferece excluir.
+- **Modo de tela padrão:** `borderless`, a pedido do usuário (antes era `windowed`). Vale só para quem não tem `Mode` no `BattlePod.ini`.
+- **Pasta do jogo:** agora é sempre a do `BattlePod.exe`. Antes, o programa também procurava nas pastas acima.
+- **Cópia (`App\GamePackage.cs`):** aceita o jogo dentro de uma subpasta; confere espaço livre, tamanho e, no zip, o CRC32; recusa caminhos para fora do destino. Nunca traz `BattlePod.exe`, `BattlePod.ini`, `BattlePodStandalone`, `Licencas` nem `README.txt` do pacote. O `RSLauncher.exe` vai por último: se o programa for interrompido, a tela aparece de novo. Cancelar ou falhar apaga só o que a cópia criou.
+- **Versão:** reconhece a 1.00 pelo CRC32 dos dois executáveis. Com outra, avisa e deixa instalar.
+- **Release (`Publicar.ps1`):** `BattlePod.exe` com o .NET embutido (cerca de 66 MB), as duas DLLs, `README.txt` (feito de `Docs\README-release.txt`) e licenças. Gera também `bin\release\BattlePod.zip`, sempre da pasta limpa, para nunca levar o jogo. O `Instalar.ps1` continua usando o executável pequeno, que precisa do .NET 8 instalado.
+- **Fora da release:** o jogo exige Visual C++ 2010 SP1 x64 e DirectX de junho de 2010. A tela avisa se faltarem. A `BattlePodIO.dll` passou a ser compilada com `/MT`, para não exigir o Visual C++ 2015 ou mais novo.
+- **Testado em 26/12/2026** com o zip da 1.00: cancelamento no meio removeu tudo; instalação em 22 a 38 s, 589 arquivos idênticos; menu aberto com o foco. A partir do zip da release, em português e com uma pasta real como origem: 17 s, arquivos idênticos, origem intacta. Não testado em computador sem os componentes.
 
 ### GitHub
 
