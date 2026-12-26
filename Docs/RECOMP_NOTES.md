@@ -83,18 +83,18 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Cores comuns às janelas em `App\Theme.cs` (preto, cinza e amarelo).
 - Teste automático no jogo real em 26/12/2026: Esc fecha o menu; Enter inicia; o foco vai para o jogo igual com e sem menu; janela em 1920x1080. O usuário confirmou (referência `Baseline\Menu-20261226`).
 
-### Pasta só com código próprio
+### Pasta principal do código
 
-- `<Projetos>\BattlePod_Recomp`, criada em 26/12/2026 como `BattlePod` a pedido do usuário, sem nada de terceiros. Compila sozinha com `Compilar.ps1`; o `README.md` explica a organização.
-- A GameDll ficou de fora por derivar do OpenParrot. Nenhum arquivo próprio tinha trechos em comum com os clones do OpenParrot e do TeknoParrotUI, além de linhas padrão do .NET e do Windows. O servidor JVS, porém, foi escrito com o TeknoParrotUI como referência; os créditos e avisos estão no `README.md`.
-- **É a pasta principal desde 26/12/2026.** Editar lá, inclusive estas notas (`Docs\RECOMP_NOTES.md`), e usar `Instalar.ps1`, que compila, testa, troca o `BattlePod.exe` e copia as notas para a pasta do jogo. `BattlePodStandalone\App` e `BattlePodIO` ficaram como registro. Está no GitHub (ver "GitHub").
-- A GameDll continua em `BattlePodStandalone\GameDll`, compilada por `Build-GameDll.cmd`, e ainda não está no git.
+- `<Projetos>\BattlePod_Recomp`, criada em 26/12/2026 como `BattlePod` a pedido do usuário. Não contém o jogo. Compila sozinha com `Compilar.ps1`; o `README.md` explica a organização.
+- Fora da `GameDll`, que deriva do OpenParrot, nenhum arquivo próprio tinha trechos em comum com os clones do OpenParrot e do TeknoParrotUI, além de linhas padrão do .NET e do Windows. O servidor JVS, porém, foi escrito com o TeknoParrotUI como referência; os créditos e avisos estão no `README.md`.
+- **É a pasta principal desde 26/12/2026.** Editar lá, inclusive estas notas (`Docs\RECOMP_NOTES.md`), e usar `Instalar.ps1`, que compila, testa, troca o `BattlePod.exe` e a BattlePodGame.dll e copia as notas para a pasta do jogo. Os fontes em `BattlePodStandalone` ficaram como registro. Está no GitHub (ver "GitHub").
+- A GameDll entrou no repositório em 26/12/2026, em `GameDll`, e é compilada pelo `Compilar.ps1`. Duas aberturas do jogo com essa compilação: conexão sem erros e fechamento normal. Ao mudar arquivos dela, atualizar `GameDll\NOTICE.md`.
 
 ### GitHub
 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
-- Em aberto com o usuário: licença do código (sugerida a GPL-3.0); incluir a GameDll em pasta própria com `LICENSE` e `NOTICE.md`; autor dos commits (hoje o genérico "BattlePod"); trecho "sem fins lucrativos" do README.
-- Antes de tornar público: resolver os itens acima e revisar o que a GameDll traz do OpenParrot.
+- Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
+- Antes de tornar público: revisar o que a GameDll traz do OpenParrot.
 - Próxima melhoria: resolução como primeira opção do menu (ver "Resolução: como funciona"). Em aberto: ao sair do jogo, voltar para o menu ou fechar tudo, como hoje.
 
 ### Ideias para o futuro

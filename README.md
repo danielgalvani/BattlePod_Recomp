@@ -1,6 +1,6 @@
 # BattlePod
 
-Código próprio do projeto que executa o Star Wars Battle Pod no Windows sem o TeknoParrot. Esta pasta não contém o jogo nem código de terceiros.
+Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O repositório não contém o jogo. O código é próprio, exceto a pasta `GameDll`, derivada do OpenParrot. Licença: [GPL-3.0](LICENSE).
 
 ## Pastas
 
@@ -8,6 +8,7 @@ Código próprio do projeto que executa o Star Wars Battle Pod no Windows sem o 
 |---|---|
 | `App` | `BattlePod.exe` (C#): menu inicial, servidor JVS, abertura do jogo, controle e confirmação de saída |
 | `BattlePodIO` | `BattlePodIO.dll` (C++): porta COM3 virtual usada pelo servidor e pelo jogo |
+| `GameDll` | `BattlePodGame.dll` (C++): carregada no launcher e no jogo. Derivada do OpenParrot; mudanças em `GameDll\NOTICE.md` |
 | `Tests` | Testes da comunicação JVS e serial, sem abrir o jogo |
 | `Ferramentas` | Medição de acesso a disco com o Process Monitor, que não está incluído |
 | `Docs` | Notas de continuidade e documentação da BattlePodIO |
@@ -20,19 +21,18 @@ Requer o .NET 8 SDK e o Visual Studio 2022 Build Tools com C++ x64.
     powershell -ExecutionPolicy Bypass -File Compilar.ps1
     powershell -ExecutionPolicy Bypass -File Instalar.ps1
 
-`Compilar.ps1` gera tudo em `bin` e roda os testes, sem tocar no jogo. `Instalar.ps1` compila, testa e só então troca o `BattlePod.exe` da pasta do jogo, guardando o anterior em `bin\anterior`. Com `-BattlePodIO`, instala também a BattlePodIO.dll.
+`Compilar.ps1` gera tudo em `bin` e roda os testes, sem tocar no jogo. `Instalar.ps1` compila, testa e só então troca o `BattlePod.exe` e a BattlePodGame.dll da pasta do jogo, guardando os anteriores em `bin\anterior`. Com `-BattlePodIO`, instala também a BattlePodIO.dll.
 
-Esta é a pasta principal do código. As cópias em `Star Wars Battle Pod\BattlePodStandalone\App` e `BattlePodIO` ficaram só como registro. `Instalar.ps1` também copia `Docs\RECOMP_NOTES.md` para a pasta do jogo: edite as notas aqui.
+Esta é a pasta principal do código. As cópias dos fontes em `Star Wars Battle Pod\BattlePodStandalone` ficaram só como registro. `Instalar.ps1` também copia `Docs\RECOMP_NOTES.md` para a pasta do jogo: edite as notas aqui.
 
 Os scripts em `Historico` foram guardados como registro. Eles esperam a organização de pastas original e não funcionam a partir daqui.
 
 ## O que não está aqui
 
-- **BattlePodGame.dll**, derivada do OpenParrot. Fica em `Star Wars Battle Pod\BattlePodStandalone\GameDll`, com a licença GPL-3.0. Ela contém também mudanças nossas: filtro da tecla Esc, título do launcher, uso da BattlePodIO e abertura mais rápida.
 - **O jogo**, o launcher e os scripts do fabricante.
-- **Binários** de terceiros, logs, saídas de compilação e cópias de referência.
+- **Binários**, logs, saídas de compilação e cópias de referência.
 
-O `BattlePod.exe` precisa do jogo, da BattlePodGame.dll e da BattlePodIO.dll para funcionar.
+O `Instalar.ps1` ainda espera a organização de pastas usada no desenvolvimento, com o jogo ao lado deste repositório e a pasta `BattlePodStandalone` dentro dele. Não é um instalador para uma cópia nova do jogo.
 
 ## Créditos e licenças de terceiros
 
@@ -60,13 +60,13 @@ Consultado pelo fork [mightymikem/TeknoParrotUI](https://github.com/mightymikem/
 | Componente | Autor | Licença |
 |---|---|---|
 | [MinHook](https://github.com/TsudaKageyu/minhook) | Tsuda Kageyu | BSD de 2 cláusulas |
-| Hacker Disassembler Engine | Vyacheslav Patkov | A indicada pelo MinHook |
+| Hacker Disassembler Engine | Vyacheslav Patkov | BSD de 2 cláusulas, incluída na do MinHook |
 | injector e ini_parser | LINK/2012 (Denilson das Mercês Amorim) | Permissiva, no início de cada arquivo |
-| Limitador de quadros, via OpenParrot | [ThirteenAG/d3d9-wrapper](https://github.com/ThirteenAG/d3d9-wrapper) | A do projeto original |
+| Limitador de quadros, via OpenParrot | [ThirteenAG/d3d9-wrapper](https://github.com/ThirteenAG/d3d9-wrapper) | Unlicense |
 
-### Ao distribuir
+### Licença deste projeto
 
-A BattlePodGame.dll só pode ser distribuída sob a GPL-3.0: com a licença, os avisos de autoria e o código-fonte correspondente. O código desta pasta ainda não tem licença definida. Como parte dele foi escrita tendo como referência projetos GPL-3.0, a opção mais segura antes de publicar é adotar a mesma licença.
+Todo o repositório é distribuído sob a GPL-3.0, em `LICENSE`. Os componentes de terceiros mantêm os avisos e as licenças originais: `GameDll\LICENSE`, `GameDll\deps\MinHook-LICENSE.txt` e o início de cada arquivo. Quem distribuir os binários deve oferecer também o código-fonte correspondente.
 
 ## Avisos legais
 
