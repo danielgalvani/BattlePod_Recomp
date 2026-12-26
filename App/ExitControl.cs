@@ -87,7 +87,8 @@ static class ExitControl
         bool Button(int mask) => (pad.Buttons & mask) != 0;
         // Setas do teclado, direcional ou analógico esquerdo.
         return new(Down(0x0D) || Button(0x1000), Down(key) || Button(0x2000),
-            Down(0x25) || Button(0x0004) || pad.LX < -16000, Down(0x27) || Button(0x0008) || pad.LX > 16000);
+            Down(0x25) || Button(0x0004) || pad.LX < -16000, Down(0x27) || Button(0x0008) || pad.LX > 16000,
+            Down(0x26) || Button(0x0001) || pad.LY > 16000, Down(0x28) || Button(0x0002) || pad.LY < -16000);
     }
 
     static void CloseAll(Process launcher, string gameRoot, Action<string> log)

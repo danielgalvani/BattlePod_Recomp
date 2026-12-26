@@ -83,6 +83,15 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Cores comuns às janelas em `App\Theme.cs` (preto, cinza e amarelo).
 - Teste automático no jogo real em 26/12/2026: Esc fecha o menu; Enter inicia; o foco vai para o jogo igual com e sem menu; janela em 1920x1080. O usuário confirmou (referência `Baseline\Menu-20261226`).
 
+### Escolha da placa de vídeo
+
+- Pedido do usuário: primeiro item do menu, em lista. Com uma placa, só mostra o nome; com duas, permite escolher. Código em `App\Graphics.cs` (placas e preferência) e `App\MenuState.cs` (navegação). Cima/baixo move, Enter/A abre e confirma, Esc/B fecha a lista; também funciona com o mouse.
+- O jogo usa Direct3D 9, em que o Windows decide a placa. O menu grava a preferência por aplicativo do próprio Windows (a mesma de Configurações > Tela > Elementos gráficos): `HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, valor com o caminho do `SWArcGame-Win64-Shipping.exe`, `GpuPreference=1;` (economia) ou `2;` (alto desempenho). Outras opções do mesmo valor são preservadas. Só grava ao iniciar o jogo e quando há mais de uma placa.
+- Os nomes vêm do DXGI (`EnumAdapterByGpuPreference`): a primeira placa de cada preferência. Por isso a lista tem no máximo duas; três ou mais placas não são cobertas.
+- Sem escolha gravada, o Windows usava a Intel; o menu sugere a de alto desempenho. `--play` não altera a preferência.
+- Medido no jogo real em 26/12/2026, escolhendo pelo menu: Intel com 96% de uso 3D e NVIDIA sem uso; NVIDIA com 19% e 572 MB dedicados, e a Intel com 11%, provavelmente para exibir a imagem na tela. Janela em 1920x1080 e conexão JVS normal nos dois casos. O usuário testou e confirmou.
+- Na primeira rodada do teste automático a escolha da Intel não foi registrada. Não se repetiu nas 5 sequências sem abrir o jogo nem na rodada seguinte; a causa não foi confirmada. Foi corrigido um caso possível: aviso de movimento com o mouse parado sobre a lista desfazia a escolha do controle.
+
 ### Pasta principal do código
 
 - `<Projetos>\BattlePod_Recomp`, criada em 26/12/2026 como `BattlePod` a pedido do usuário. Não contém o jogo. Compila sozinha com `Compilar.ps1`; o `README.md` explica a organização.
@@ -95,7 +104,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
 - Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
 - Antes de tornar público: revisar o que a GameDll traz do OpenParrot.
-- Próxima melhoria: resolução como primeira opção do menu (ver "Resolução: como funciona"). Em aberto: ao sair do jogo, voltar para o menu ou fechar tudo, como hoje.
+- Próxima melhoria: resolução como próxima opção do menu, depois da placa de vídeo (ver "Resolução: como funciona"). Em aberto: ao sair do jogo, voltar para o menu ou fechar tudo, como hoje.
 
 ### Ideias para o futuro
 

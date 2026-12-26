@@ -11,6 +11,8 @@ static class SelfTest
         Console.WriteLine("Protocolo OK");
         Prompt();
         Console.WriteLine("Pergunta OK");
+        Menu();
+        Console.WriteLine("Menu OK. Placas: " + string.Join(" | ", Graphics.List().Select(gpu => gpu.Name)));
         string self = Environment.ProcessPath!;
         foreach (string target in new[] { dll, gameDll }.Where(File.Exists))
         using (var child = GameProcess.Start(self, "--child", target, Console.WriteLine))
@@ -50,10 +52,36 @@ static class SelfTest
         Expect(false, none, left, none, cancel);           // Esc volta mesmo com Sair selecionado
         Expect(false, none, left, none, new PromptInput(true, true)); // Empate continua no jogo
         string images = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "BattlePod")).FullName;
-        StartMenu.Save(Path.Combine(images, "menu.png"), false);
-        StartMenu.Save(Path.Combine(images, "menu-iniciando.png"), true);
+        StartMenu.Save(Path.Combine(images, "menu.png"), false, false, "Placa de vídeo dedicada", "Placa de vídeo integrada");
+        StartMenu.Save(Path.Combine(images, "menu-lista.png"), false, true, "Placa de vídeo dedicada", "Placa de vídeo integrada");
+        StartMenu.Save(Path.Combine(images, "menu-uma-placa.png"), false, false, "Placa de vídeo integrada");
+        StartMenu.Save(Path.Combine(images, "menu-iniciando.png"), true, false, "Placa de vídeo dedicada", "Placa de vídeo integrada");
         ExitPrompt.Save(Path.Combine(images, "prompt.png"), false);
         ExitPrompt.Save(Path.Combine(images, "prompt-sair.png"), true);
+    }
+
+    static void Menu()
+    {
+        PromptInput none = default, confirm = new(Confirm: true), cancel = new(Cancel: true), up = new(Up: true), down = new(Down: true);
+        void Expect(MenuAction action, int selected, int gpus, params PromptInput[] steps)
+        {
+            var state = new MenuState(gpus, 0);
+            var last = MenuAction.None;
+            foreach (var step in steps) { state.Update(none); last = state.Update(step); }
+            if (last != action || state.Selected != selected) throw new InvalidDataException("Menu inicial");
+        }
+        Expect(MenuAction.Start, 0, 2, confirm);                               // Começa no botão
+        Expect(MenuAction.Close, 0, 2, cancel);
+        Expect(MenuAction.Start, 1, 2, up, confirm, down, confirm, down, confirm); // Troca a placa e inicia
+        Expect(MenuAction.None, 0, 2, up, confirm, down, cancel);              // Esc na lista não troca nem fecha
+        Expect(MenuAction.None, 1, 2, up, confirm, down, down, down, confirm); // Não passa do fim
+        Expect(MenuAction.Start, 0, 1, up, confirm);                           // Com uma placa não há lista
+        Expect(MenuAction.Start, 0, 0, up, confirm);
+        var held = new MenuState(2, 0);
+        if (held.Update(confirm) != MenuAction.None) throw new InvalidDataException("Botão já pressionado");
+        if (Graphics.Merge(null, 2) != "GpuPreference=2;" || Graphics.Parse("A=1;GpuPreference=1;") != 1 || Graphics.Parse(null) != 0 ||
+            Graphics.Merge("SwapEffectUpgradeEnable=1;SpecificAdapter=1&2&3;GpuPreference=2;", 1) != "SwapEffectUpgradeEnable=1;GpuPreference=1;")
+            throw new InvalidDataException("Preferência de placa");
     }
 
     static void Protocol()

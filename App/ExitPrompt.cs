@@ -3,7 +3,8 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-readonly record struct PromptInput(bool Confirm = false, bool Cancel = false, bool Left = false, bool Right = false);
+readonly record struct PromptInput(bool Confirm = false, bool Cancel = false, bool Left = false, bool Right = false,
+    bool Up = false, bool Down = false);
 
 // Só aceita um comando depois de vê-lo solto: o Esc que abriu a pergunta não a cancela.
 sealed class PromptDecision

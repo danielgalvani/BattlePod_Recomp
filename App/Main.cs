@@ -15,6 +15,7 @@ static class App
         TextWriter log = Console.Out;
         string? session = null;
         StartMenu? menu = null;
+        string? choice = null;
         try
         {
             string root = FindRoot();
@@ -40,8 +41,17 @@ static class App
             var controller = new Controller(ini);
             if (!args.Contains("--play")) // --play abre o jogo direto, sem o menu
             {
-                menu = StartMenu.Ask(() => { controller.Read(); return ExitControl.ReadInput(0x1B, controller.Slot); });
+                string gameExe = Path.Combine(root, "Binaries", "Win64", "SWArcGame-Win64-Shipping.exe");
+                var gpus = Graphics.List();
+                int saved = Graphics.Load(gameExe); // Sem escolha anterior, sugere a de alto desempenho
+                menu = StartMenu.Ask(() => { controller.Read(); return ExitControl.ReadInput(0x1B, controller.Slot); },
+                    gpus.Select(gpu => gpu.Name).ToList(), Math.Max(0, gpus.FindIndex(gpu => gpu.Preference == saved)));
                 if (menu == null) return 0;
+                if (gpus.Count > 1)
+                {
+                    Graphics.Save(gameExe, gpus[menu.SelectedGpu].Preference);
+                    choice = "Placa escolhida: " + gpus[menu.SelectedGpu].Name;
+                }
             }
 
             // O Gerenciador de Tarefas mostra o nome do arquivo: abre uma cópia idêntica com o nosso nome.
@@ -70,6 +80,7 @@ static class App
                 return (ExitControl.InputBlocked ? Controls.Map(default, false, false) : current, controller.Slot);
             });
             var serving = Task.Run(() => server.Run(TimeSpan.FromSeconds(60)));
+            if (choice != null) Write(log, choice);
             Write(log, $"Servidor JVS pronto. PID {Environment.ProcessId}");
 
             using var process = GameProcess.Start(game, "", core, message => Write(log, message));
