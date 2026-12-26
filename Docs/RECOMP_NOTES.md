@@ -42,6 +42,14 @@ Usar **`BattlePod.exe`** com a BattlePodGame.dll (padrão) como referência para
 - Com `--openparrot` a tecla não é filtrada: o Esc continua fechando o jogo direto.
 - Teste automático no jogo real em 26/12/2026, com teclas simuladas: Esc abre, Esc cancela e o mesmo processo continua; o jogo, fechado de propósito pela janela, foi reaberto e reconectou ao JVS; Esc e Enter fecharam em cerca de 1 s, sem processos restantes. O usuário confirmou essa versão, com A para sair e B para continuar (referência `Baseline\Pergunta-20261226`). Depois pediu a seleção com esquerda e direita, testou e confirmou (referência `Baseline\Selecao-20261226`).
 
+### Pausa
+
+- Desde 26/12/2026 (branch `pausa`), Esc pausa o jogo e abre "Jogo pausado", com Continuar e Sair. Substitui a pergunta "Deseja sair do jogo?" e não fecha mais sozinha após 20 s. Ao trocar de programa, a tela some, o jogo continua pausado e ela reaparece na volta.
+- **Como funciona.** O `BattlePod.exe` liga o evento `BattlePod-Pause` do Windows. Em `StarWars.cpp`, a DLL o consulta em duas funções do jogo: `+43B110`, em que o motor (Unreal 3) pergunta se está pausado, e `+A21110`, que diz quantos trechos de som preparar (zero durante a pausa). Nada é gravado na memória do jogo. Vale só para a versão usada aqui; na japonesa, a tela abre, mas o jogo não para.
+- **Não bloquear a mistura de som inteira (`+A26000`).** Foi a primeira tentativa: a fila de comandos do Wwise enche em segundos, e o jogo trava esperando por ela até a pausa acabar.
+- Um Esc não foi reconhecido em um teste, causa não descoberta. A checagem de foco agora se repete enquanto a tecla está apertada; depois disso, oito de oito funcionaram.
+- Testado no jogo real, na demonstração: pausado, imagem parada, som em zero e janela respondendo, inclusive após uns 25 s e com outro programa na frente; ao retomar, imagem e som voltam. O usuário testou e confirmou. O botão Start não pausa.
+
 ### Janela do launcher
 
 - O usuário decidiu manter a janela do RSLauncher visível. Em 26/12/2026 o título passou a ser "BattlePodLauncher": a BattlePodGame.dll troca o texto em `CreateWindowExW` (`src\Main.cpp`). A classe da janela continua RSLauncher. Título confirmado pelo usuário (referência `Baseline\Titulo-20261226`).

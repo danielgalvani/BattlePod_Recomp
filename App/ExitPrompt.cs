@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -33,7 +32,6 @@ sealed class ExitPrompt : Form
     readonly PromptDecision decision = new();
     readonly Func<PromptInput> read;
     readonly Func<bool?> external;
-    readonly Stopwatch open = Stopwatch.StartNew();
     readonly System.Windows.Forms.Timer timer = new() { Interval = 30 };
     readonly Rectangle yes, no;
     readonly float scale;
@@ -77,8 +75,7 @@ sealed class ExitPrompt : Form
         bool selected = decision.LeaveSelected;
         var now = read();
         if (decision.Update(now) is bool choice) Finish(choice, now.Cancel ? "Esc/B" : "Enter/A");
-        else if (selected != decision.LeaveSelected) { open.Restart(); Invalidate(); }
-        else if (open.Elapsed.TotalSeconds > 20) Finish(false, "20 s sem resposta");
+        else if (selected != decision.LeaveSelected) Invalidate();
     }
 
     void Finish(bool value, string why)
@@ -101,7 +98,7 @@ sealed class ExitPrompt : Form
         using var label = Theme.Font(28 * scale);
         using var hint = Theme.Font(20 * scale, strong: false);
         using var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-        g.DrawString("Deseja sair do jogo?", title, Brushes.White, new RectangleF(0, S(20), Width, S(84)), center);
+        g.DrawString("Jogo pausado", title, Brushes.White, new RectangleF(0, S(20), Width, S(84)), center);
         using var panel = new SolidBrush(Theme.Panel);
         void Option(Rectangle box, string text, bool selected)
         {
