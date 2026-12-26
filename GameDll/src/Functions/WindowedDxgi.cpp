@@ -276,8 +276,6 @@ static void InitDXGIWindowHook()
 	MH_EnableHook(MH_ALL_HOOKS);
 }
 
-extern linb::ini config;
-
 static InitFunction initFunc([]()
 {
 	if (GameDetect::currentGame == GameID::PokkenTournament || GameDetect::currentGame == GameID::PokkenTournament26 || GameDetect::currentGame == GameID::SchoolOfRagnarok || GameDetect::currentGame == GameID::TER || GameDetect::currentGame == GameID::Tekken7Update00 || GameDetect::currentGame == GameID::SFV)
@@ -286,23 +284,7 @@ static InitFunction initFunc([]()
 #ifndef _M_AMD64
 		return;
 #endif
-	// Make local variables for speed
-	Windowed = ToBool(config["General"]["Windowed"]);
-
-	// Old boolean based limit of 60 fps (keep this for backward compatibility)
-	if (ToBool(config["General"]["Framelimiter"]))
-	{
-		FpsLimiterEnable = true;
-		FpsLimiterSet(60.0f);
-	}
-	// New configurable fps limit
-	else if (ToBool(config["General"]["FpsLimitEnable"]))
-	{
-		FpsLimiterEnable = true;
-		FpsLimiterSet((float)FetchDwordInformation("General", "FpsLimit", 60));
-	}
-
-	DisableVSync = ToBool(config["General"]["DisableVSync"]);
+	Windowed = true;
 
 	if (Windowed || FpsLimiterEnable || DisableVSync)
 		InitDXGIWindowHook();

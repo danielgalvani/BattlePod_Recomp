@@ -52,44 +52,83 @@ static class SelfTest
         Expect(false, none, left, none, cancel);           // Esc volta mesmo com Sair selecionado
         Expect(false, none, left, none, new PromptInput(true, true)); // Empate continua no jogo
         string images = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "BattlePod")).FullName;
-        StartMenu.Save(Path.Combine(images, "menu.png"), false, -1, "Placa de vídeo dedicada", "Placa de vídeo integrada");
-        StartMenu.Save(Path.Combine(images, "menu-lista.png"), false, 0, "Placa de vídeo dedicada", "Placa de vídeo integrada");
-        StartMenu.Save(Path.Combine(images, "menu-resolucao.png"), false, 1, "Placa de vídeo dedicada", "Placa de vídeo integrada");
-        StartMenu.Save(Path.Combine(images, "menu-tela.png"), false, 2, "Placa de vídeo dedicada", "Placa de vídeo integrada");
-        StartMenu.Save(Path.Combine(images, "menu-uma-placa.png"), false, -1, "Placa de vídeo integrada");
-        StartMenu.Save(Path.Combine(images, "menu-iniciando.png"), true, -1, "Placa de vídeo dedicada", "Placa de vídeo integrada");
-        ExitPrompt.Save(Path.Combine(images, "prompt.png"), false);
+        MenuPage[] Pages(params string[] gpus) => [
+            new(() => Texts.General, new MenuItem(() => Texts.LanguageTitle, MenuKind.List, GameOptions.Language.Names, Texts.Language, index => Texts.Language = index)),
+            new(() => Texts.Game, new MenuItem(() => Texts.Difficulty, MenuKind.List, GameOptions.Difficulty.Names, 1), new MenuItem(() => Texts.Volume, MenuKind.Slider, GameOptions.Volume.Names, 10),
+                new MenuItem(() => Texts.DemoVolume, MenuKind.Slider, GameOptions.DemoVolume.Names, 4),
+                new MenuItem(() => Texts.FreePlay, MenuKind.Radio, GameOptions.FreePlay.Names, 0)),
+            new(() => Texts.Graphics, new MenuItem(() => Texts.Gpu, MenuKind.List, () => gpus, 0), new MenuItem(() => Texts.Resolution, MenuKind.List, () => Resolution.List(new(2560, 1600)), 2),
+                new MenuItem(() => Texts.Screen, MenuKind.Radio, () => Texts.Modes, 1))];
+        string[] both = ["NVIDIA GeForce RTX", "Intel UHD Graphics"];
+        void Picture(string name, string[] gpus, Action<MenuState>? prepare = null, bool busy = false) => StartMenu.Save(Path.Combine(images, name), Pages(gpus), prepare, busy);
+        Picture("menu.png", both);
+        Picture("menu-lista.png", both, state => { state.ShowPage(2); state.OpenList(0); });
+        Picture("menu-resolucao.png", both, state => { state.ShowPage(2); state.OpenList(1); });
+        Picture("menu-tela.png", both, state => { state.ShowPage(2); state.Set(2, 1); });
+        Picture("menu-uma-placa.png", ["Intel UHD Graphics"], state => state.ShowPage(2));
+        Picture("menu-iniciando.png", both, busy: true);
+        Picture("menu-jogo.png", both, state => { state.ShowPage(1); state.Set(1, 10); });
+        Picture("menu-dificuldade.png", both, state => { state.ShowPage(1); state.OpenList(0); });
+        Picture("menu-geral.png", both, state => { state.ShowPage(1); state.Set(0, 1); state.ShowPage(0); });
         ExitPrompt.Save(Path.Combine(images, "prompt-sair.png"), true);
+        for (int i = 0; i < Texts.Languages.Length; i++)
+        {
+            Texts.Language = i;
+            string code = GameOptions.Language.Values[i];
+            Picture($"menu-{code}-1.png", both, state => state.OpenList(0));
+            Picture($"menu-{code}-2.png", both, state => { state.ShowPage(1); state.OpenList(0); state.CloseList(); });
+            Picture($"menu-{code}-3.png", both, state => { state.ShowPage(2); state.Set(2, 1); });
+            ExitPrompt.Save(Path.Combine(images, $"prompt-{code}.png"), false);
+        }
+        // Escolher o idioma troca os textos na hora; o português usa o inglês do jogo.
+        Texts.Language = 0;
+        var pages = Pages(both);
+        var menu = new MenuState(pages);
+        menu.OpenList(0);
+        menu.Choose(5);
+        if (pages[1].Title != "JOGO" || pages[1].Items[0].Options[1] != "Fácil" || Texts.Start != "Iniciar jogo" || GameOptions.Language.Codes[5] != 0)
+            throw new InvalidDataException("Idioma do menu");
+        Texts.Language = 0;
     }
 
     static void Menu()
     {
-        PromptInput none = default, confirm = new(Confirm: true), cancel = new(Cancel: true), up = new(Up: true), down = new(Down: true);
-        void Expect(MenuAction action, int selected, int gpus, params PromptInput[] steps)
+        PromptInput none = default, confirm = new(Confirm: true), cancel = new(Cancel: true), up = new(Up: true), down = new(Down: true),
+            left = new(Left: true), right = new(Right: true), next = new(Next: true), previous = new(Previous: true), start = new(Start: true);
+        static MenuItem Item(MenuKind kind, int count, int selected = 0) => new(() => "", kind, () => Enumerable.Range(0, count).Select(i => i.ToString()).ToArray(), selected);
+        static MenuState State(int gpus) => new(new(() => "G", Item(MenuKind.List, gpus), Item(MenuKind.List, 4, 2), Item(MenuKind.Radio, 3)),
+            new(() => "J", Item(MenuKind.List, 5, 1), Item(MenuKind.Slider, 16, 10), Item(MenuKind.Slider, 16, 10)), new(() => "O", Item(MenuKind.List, 5)));
+        // Escolhas esperadas de todas as seções, na ordem dos itens.
+        void Expect(string name, MenuAction action, string values, int gpus, params PromptInput[] steps)
         {
-            var state = new MenuState([gpus], [0], 2, 0);
+            var state = State(gpus);
             var last = MenuAction.None;
             foreach (var step in steps) { state.Update(none); last = state.Update(step); }
-            if (last != action || state.Selected(0) != selected) throw new InvalidDataException("Menu inicial");
+            string found = string.Join(" ", state.Pages.SelectMany(page => page.Items).Select(item => item.Selected));
+            if (last != action || found != values) throw new InvalidDataException($"Menu inicial, {name}: {last} {found}");
         }
-        Expect(MenuAction.Start, 0, 2, confirm);                               // Começa no botão
-        Expect(MenuAction.Close, 0, 2, cancel);
-        Expect(MenuAction.Start, 1, 2, up, up, confirm, down, confirm, down, down, confirm); // Troca a placa e inicia
-        Expect(MenuAction.None, 0, 2, up, up, confirm, down, cancel);              // Esc na lista não troca nem fecha
-        Expect(MenuAction.None, 1, 2, up, up, confirm, down, down, down, confirm); // Não passa do fim
-        Expect(MenuAction.Start, 0, 1, up, up, down, confirm);                           // Com uma placa não há lista
-        Expect(MenuAction.Start, 0, 0, up, up, down, confirm);
-        var two = new MenuState([1, 4], [0, 2], 2, 0); // Uma placa: sobe só até a resolução
-        foreach (var step in new[] { up, up, up, confirm, down, confirm, down, down }) { two.Update(none); two.Update(step); }
-        two.Update(none);
-        if (two.Selected(1) != 3 || two.Selected(0) != 0 || two.Update(confirm) != MenuAction.Start) throw new InvalidDataException("Lista de resolução");
-        var modes = new MenuState([1], [0], 3, 0); // Esquerda/direita só na linha das opções
-        PromptInput left = new(Left: true), right = new(Right: true);
-        foreach (var (step, radio) in new[] { (right, 0), (up, 0), (right, 1), (right, 2), (right, 2), (left, 1), (confirm, 2), (confirm, 0) })
-        {
-            modes.Update(none);
-            if (modes.Update(step) != MenuAction.None || modes.Radio != radio) throw new InvalidDataException("Modo de tela");
-        }
+        const string initial = "0 2 0 1 10 10 0";
+        Expect("começa no botão", MenuAction.Start, initial, 2, confirm);
+        Expect("fechar", MenuAction.Close, initial, 2, cancel);
+        Expect("troca a placa e inicia", MenuAction.Start, "1 2 0 1 10 10 0", 2, up, up, up, confirm, down, confirm, down, down, down, confirm);
+        Expect("Esc na lista não troca nem fecha", MenuAction.None, initial, 2, up, up, up, confirm, down, cancel);
+        Expect("não passa do fim", MenuAction.None, "0 3 0 1 10 10 0", 2, up, up, confirm, down, down, down, confirm);
+        Expect("modo de tela", MenuAction.None, "0 2 2 1 10 10 0", 2, right, up, right, right, right);
+        Expect("modo de tela com A dá a volta", MenuAction.None, initial, 2, up, confirm, confirm, confirm);
+        Expect("com uma placa pula a lista", MenuAction.None, initial, 1, up, up, up, confirm, confirm, cancel);
+        Expect("inicia de outra seção", MenuAction.Start, initial, 2, next, next, confirm);
+        Expect("Start inicia de qualquer item", MenuAction.Start, "0 2 0 1 10 9 0", 2, next, up, left, start);
+        Expect("Start com lista aberta não troca", MenuAction.Start, initial, 2, up, up, confirm, down, start);
+        Expect("dificuldade", MenuAction.None, "0 2 0 2 10 10 0", 2, next, up, up, up, confirm, down, confirm);
+        Expect("idioma", MenuAction.None, "0 2 0 1 10 10 1", 2, next, next, next, up, confirm, down, confirm);
+        Expect("seções pela linha do alto", MenuAction.None, "0 2 0 2 10 10 0", 2, up, up, up, up, right, down, confirm, down, confirm);
+        Expect("volta de seção", MenuAction.None, "0 2 1 1 10 10 0", 2, next, next, previous, previous, previous, up, right);
+        var hold = State(2); // Segurar move o volume até o fim e não passa
+        foreach (var step in new[] { none, next, none, up, none }) hold.Update(step);
+        for (int i = 0; i < 60; i++) hold.Update(right);
+        if (hold.Items[2].Selected != 15) throw new InvalidDataException("Volume segurado");
+        var held = State(2);
+        if (held.Update(start with { Confirm = true }) != MenuAction.None) throw new InvalidDataException("Botão já pressionado");
         if (Resolution.Apply("borderless", "1280x720", new(2560, 1600)) != ("2560x1600", "1280x720") ||
             Resolution.Apply("windowed", "1280x720", new(2560, 1600)) != ("1280x720", null) ||
             Resolution.Apply("fullscreen", "1280x720", new(2560, 1600)) != ("2560x1600", "1280x720")) throw new InvalidDataException("Tamanhos do modo");
@@ -100,16 +139,35 @@ static class SelfTest
         string folder = Directory.CreateTempSubdirectory("BattlePod").FullName;
         try
         {
-            bool blocked = !Resolution.Camera(folder);
-            Resolution.Save(folder, "1280x720", "windowed");
-            blocked &= Resolution.Load(folder, "Camera") == "off" && !Resolution.Camera(folder);
-            File.WriteAllText(Path.Combine(folder, "BattlePod.ini"), "[BattlePod]\r\nCamera=on\r\n");
-            Resolution.Save(folder, "1600x900", "borderless");
-            if (!blocked || !Resolution.Camera(folder) || Resolution.Load(folder, "Resolution") != "1600x900") throw new InvalidDataException("Câmera");
+            string file = Path.Combine(folder, "BattlePod.ini");
+            bool ok = !Settings.Camera(folder);
+            Settings.Save(folder, ("Resolution", "1280x720"));
+            ok &= Settings.Load(folder, "Camera") == "off" && !Settings.Camera(folder) && Settings.Load(folder, "Resolution") == "1280x720";
+            File.WriteAllText(file, "[BattlePod]\r\nCamera=on\r\nOutra=1\r\nDifficulty=HARD\r\nLanguage=XXX\r\n");
+            Settings.Save(folder, ("Resolution", "1600x900"), ("Volume", "7"));
+            ok &= Settings.Camera(folder) && Settings.Load(folder, "Resolution") == "1600x900" && Settings.Load(folder, "Outra") == "1";
+            if (!ok) throw new InvalidDataException("BattlePod.ini");
+            GameOptions.Apply(folder);
+            string? Sent(GameOption option) => Environment.GetEnvironmentVariable(option.Environment);
+            ok = Sent(GameOptions.Difficulty) == "3" && Sent(GameOptions.Volume) == "7" && Sent(GameOptions.DemoVolume) == null && Sent(GameOptions.Language) == null;
+            // Sem escolha no .ini, vale a cópia mais nova do menu de operador.
+            foreach (var (drive, counter, value) in new[] { ("f", 9, 4), ("g", 10, 5) })
+            {
+                string path = Directory.CreateDirectory(Path.Combine(folder, "Launcher", "OpenParrot", drive, "TestModeData.bin")).FullName;
+                using var data = new BinaryWriter(File.Create(Path.Combine(path, "TestModeData.bin")));
+                data.Write(0x31647673); data.Write(counter); data.Write(new byte[44]);
+                foreach (var (name, type, number) in new[] { ("varSettingLanguageIndex", 3, 1), ("varSettingLanguage", 3, value), ("varFreePlay", 11, 0xFFFF) })
+                { data.Write(System.Text.Encoding.ASCII.GetBytes(name + "\0")); data.Write(type); data.Write(0); data.Write((long)number); data.Write(0L); }
+            }
+            ok &= GameOptions.Current(folder, GameOptions.Language) == 2 && GameOptions.Current(folder, GameOptions.DemoVolume) == 10 && GameOptions.Current(folder, GameOptions.Difficulty) == 3;
+            foreach (var option in GameOptions.All)
+            {
+                ok &= option.Values.Length == option.Names().Length && option.Values.Length == option.Codes.Length;
+                Environment.SetEnvironmentVariable(option.Environment, null);
+            }
+            if (!ok) throw new InvalidDataException("Opções do jogo");
         }
         finally { Directory.Delete(folder, true); }
-        var held = new MenuState([2], [0], 2, 0);
-        if (held.Update(confirm) != MenuAction.None) throw new InvalidDataException("Botão já pressionado");
         if (Graphics.Merge(null, 2) != "GpuPreference=2;" || Graphics.Parse("A=1;GpuPreference=1;") != 1 || Graphics.Parse(null) != 0 ||
             Graphics.Merge("SwapEffectUpgradeEnable=1;SpecificAdapter=1&2&3;GpuPreference=2;", 1) != "SwapEffectUpgradeEnable=1;GpuPreference=1;")
             throw new InvalidDataException("Preferência de placa");
@@ -153,6 +211,14 @@ static class SelfTest
         simulate(Controls.Map(new Pad { Buttons = 0x5015, RT = 255, LX = -32768, LY = 32767, RY = 32767 }, true, false));
         Exchange(poll, "E0001A010100A280030100000000018000FF000000FF008000800001C2", 1);
         simulate(Controls.Map(default, true, false));
+        Exchange(poll, neutral, 1);
+        // Uma ficha: conta uma vez com o botão segurado, e o jogo a desconta depois.
+        simulate(Controls.Map(new Pad { Buttons = 0x20 }, true, false));
+        const string oneCoin = "E0001A0101000000000100010000018000800080008000800080000120";
+        Exchange(poll, oneCoin, 1);
+        Exchange(poll, oneCoin, 1);
+        simulate(Controls.Map(default, true, false));
+        Exchange("E001053001000138", "E00003010105", 1);
         Exchange(poll, neutral, 1);
         Exchange("E0FF03F0D9CBE001021114", "E0000401013137", 0);
     }

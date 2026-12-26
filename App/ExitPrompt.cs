@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 readonly record struct PromptInput(bool Confirm = false, bool Cancel = false, bool Left = false, bool Right = false,
-    bool Up = false, bool Down = false);
+    bool Up = false, bool Down = false, bool Previous = false, bool Next = false, bool Start = false);
 
 // Só aceita um comando depois de vê-lo solto: o Esc que abriu a pergunta não a cancela.
 sealed class PromptDecision
@@ -98,17 +98,17 @@ sealed class ExitPrompt : Form
         using var label = Theme.Font(28 * scale);
         using var hint = Theme.Font(20 * scale, strong: false);
         using var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-        g.DrawString("Jogo pausado", title, Brushes.White, new RectangleF(0, S(20), Width, S(84)), center);
+        g.DrawString(Texts.Paused, title, Brushes.White, new RectangleF(0, S(20), Width, S(84)), center);
         using var panel = new SolidBrush(Theme.Panel);
         void Option(Rectangle box, string text, bool selected)
         {
             g.FillRectangle(selected ? accent : panel, box);
             g.DrawString(text, label, selected ? Brushes.Black : Brushes.White, box, center);
         }
-        Option(yes, "Sair", decision.LeaveSelected);
-        Option(no, "Continuar", !decision.LeaveSelected);
+        Option(yes, Texts.Leave, decision.LeaveSelected);
+        Option(no, Texts.Continue, !decision.LeaveSelected);
         using var muted = new SolidBrush(Theme.Muted);
-        g.DrawString("◄ ► escolher     Enter / A confirmar     Esc / B voltar", hint, muted,
+        g.DrawString(Texts.PauseHint, hint, muted,
             new RectangleF(0, S(226), Width, S(44)), center);
     }
 

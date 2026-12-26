@@ -226,37 +226,6 @@ static HRESULT WINAPI PresentWrap(IDirect3DDevice9* self, CONST RECT* pSourceRec
 	return g_oldPresent(self, pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion);
 }
 
-static void SanitizeCrazySpeedPresentationParameters(D3DPRESENT_PARAMETERS* pPresentationParameters)
-{
-	if (GameDetect::currentGame != GameID::CrazySpeed || !pPresentationParameters)
-		return;
-
-	constexpr DWORD MaxReasonableBackBufferDimension = 16384;
-	if (pPresentationParameters->BackBufferWidth != 0 &&
-		pPresentationParameters->BackBufferHeight != 0 &&
-		pPresentationParameters->BackBufferWidth <= MaxReasonableBackBufferDimension &&
-		pPresentationParameters->BackBufferHeight <= MaxReasonableBackBufferDimension)
-	{
-		return;
-	}
-
-	DWORD width = FetchDwordInformation("Graphics", "Resolution Width", 1360);
-	DWORD height = FetchDwordInformation("Graphics", "Resolution Height", 768);
-	if (width == 0 || width > MaxReasonableBackBufferDimension)
-		width = 1360;
-	if (height == 0 || height > MaxReasonableBackBufferDimension)
-		height = 768;
-
-	TpInfo(
-		"Crazy Speed: replacing invalid D3D9 backbuffer %lu x %lu with %lu x %lu",
-		pPresentationParameters->BackBufferWidth,
-		pPresentationParameters->BackBufferHeight,
-		width,
-		height);
-	pPresentationParameters->BackBufferWidth = width;
-	pPresentationParameters->BackBufferHeight = height;
-}
-
 // BattlePod: registra a resolução em que o jogo realmente desenha.
 static void TraceBackBuffer(const char* origin, const D3DPRESENT_PARAMETERS* p, HRESULT result)
 {
@@ -270,7 +239,6 @@ static void TraceBackBuffer(const char* origin, const D3DPRESENT_PARAMETERS* p, 
 
 static HRESULT WINAPI ResetWrap(IDirect3DDevice9* self, D3DPRESENT_PARAMETERS* pPresentationParameters)
 {
-	SanitizeCrazySpeedPresentationParameters(pPresentationParameters);
 
 	if (Windowed)
 	{
@@ -307,7 +275,6 @@ static HRESULT WINAPI ResetWrap(IDirect3DDevice9* self, D3DPRESENT_PARAMETERS* p
 
 static HRESULT WINAPI CreateDeviceWrap(IDirect3D9* self, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, IDirect3DDevice9** ppReturnedDeviceInterface)
 {
-	SanitizeCrazySpeedPresentationParameters(pPresentationParameters);
 
 	if (Windowed || GameDetect::currentGame == GameID::ElevatorActionDeathParade && !MultiScreen)
 	{
@@ -380,8 +347,6 @@ static void InitD3D9WindowHook()
 	MH_EnableHook(MH_ALL_HOOKS);
 }
 
-extern linb::ini config;
-
 static InitFunction initFunc([]()
 {
 	if (GameDetect::currentGame == GameID::BG4 || GameDetect::currentGame == GameID::BG4_Eng || GameDetect::currentGame == GameID::JLeague || GameDetect::currentGame == GameID::TER || GameDetect::currentGame == GameID::RumbleFish2 || GameDetect::currentGame == GameID::DirtyDrivin || GameDetect::currentGame == GameID::Friction)
@@ -397,25 +362,7 @@ static InitFunction initFunc([]()
 	Exclusive = modeLength && modeLength < sizeof(mode) && strcmp(mode, "fullscreen") == 0;
 	Borderless = Exclusive || (modeLength && modeLength < sizeof(mode) && strcmp(mode, "borderless") == 0);
 
-	// Make local variables for speed
-	Windowed = ToBool(config["General"]["Windowed"]);
-	MultiScreen = ToBool(config["General"]["Multi Screen"]);
-
-	if (GameDetect::currentGame == GameID::ElevatorActionDeathParade && MultiScreen)
-		Windowed = false;
-
-	// Old boolean based limit of 60 fps (keep this for backward compatibility)
-	if (ToBool(config["General"]["Framelimiter"]))
-	{
-		FpsLimiterEnable = true;
-		FpsLimiterSet(60.0f);
-	}
-	// New configurable fps limit
-	else if (ToBool(config["General"]["FpsLimitEnable"]))
-	{
-		FpsLimiterEnable = true;
-		FpsLimiterSet((float)FetchDwordInformation("General", "FpsLimit", 60));
-	}
+	Windowed = true; // O modo escolhido no menu é aplicado sobre a janela
 
 	if (Windowed || FpsLimiterEnable || TextureFixEnable || GameDetect::currentGame == GameID::TroubleWitches || GameDetect::currentGame == GameID::ElevatorActionDeathParade && !MultiScreen)
 		InitD3D9WindowHook();

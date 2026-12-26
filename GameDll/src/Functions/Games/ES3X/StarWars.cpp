@@ -5,7 +5,6 @@
 #include "Functions/Global.h"
 #include "Utility/GameDetect.h"
 
-static bool BorderlessFullscreen;
 
 DWORD WINAPI XInputStateStarWars
 (
@@ -211,19 +210,6 @@ int _mkdirHook(
 	return g_orig_mkdir(dirname);
 }
 
-static void(__fastcall* WindowResOri)(char* lpParam, unsigned int a2, unsigned int a3, unsigned int a4, int a5, int a6);
-static void __fastcall WindowResHook(char* lpParam, unsigned int a2, unsigned int a3, unsigned int a4, int a5, int a6)
-{
-	int w = GetSystemMetrics(SM_CXSCREEN);
-	int h = GetSystemMetrics(SM_CYSCREEN);
-
-	a2 = w;
-	a3 = h;
-	a5 = w;
-	a6 = h;
-
-	WindowResOri(lpParam, a2, a3, a4, a5, a6);
-}
 
 // BattlePod: tamanho da janela e do desenho escolhidos no menu (BATTLEPOD_WINDOW e BATTLEPOD_RENDER, "2560x1440").
 // Uma função do jogo, chamada por script, guarda o tamanho do desenho em duas variáveis
@@ -320,6 +306,62 @@ static void EnablePause(uintptr_t imageBase)
 	Trace(ready ? "pausa disponivel" : "FALHA ao preparar a pausa");
 }
 
+// BattlePod: opções do menu de operador escolhidas no menu inicial. No launcher, +45CD0 recebe o nome de uma opção
+// (std::string) e devolve o número salvo. Sem a variável de ambiente, vale o que está salvo. Nada é gravado.
+static const int Paid = -2;
+static struct { const char* name; const char* variable; int maximum; int value; bool traced; } operatorOptions[] =
+{
+	{ "varGameDifficulty", "BATTLEPOD_DIFFICULTY", 4 },
+	{ "varSndVolumeGame", "BATTLEPOD_VOLUME", 15 },
+	{ "varSndVolumeAttract", "BATTLEPOD_DEMO_VOLUME", 15 },
+	{ "varSettingLanguage", "BATTLEPOD_LANGUAGE", 8 },
+	// Custo zero é o Free Play do jogo; Paid usa o custo salvo.
+	{ "varGameCost" },
+	{ "varContinueCost" },
+};
+static int(__fastcall* ReadOptionOriginal)(char* name, int fallback);
+
+static int __fastcall ReadOptionHook(char* name, int fallback)
+{
+	// A função original libera o texto: comparar antes. Textos de 16 letras ou mais ficam fora do objeto.
+	const char* text = *reinterpret_cast<size_t*>(name + 0x18) >= 16 ? *reinterpret_cast<char**>(name) : name;
+	int found = -1;
+	for (int i = 0; i < _countof(operatorOptions); i++)
+		if (operatorOptions[i].value != -1 && !strcmp(text, operatorOptions[i].name)) found = i;
+	const int saved = ReadOptionOriginal(name, fallback);
+	if (found < 0) return saved;
+	auto& option = operatorOptions[found];
+	const int used = option.value != Paid ? option.value : saved > 0 ? saved : 1;
+	if (!option.traced)
+	{
+		option.traced = true;
+		char line[100];
+		sprintf_s(line, "opcao %s: salva %d, usada %d", option.name, saved, used);
+		Trace(line);
+	}
+	return used;
+}
+
+static void ApplyOperatorOptions(uintptr_t imageBase)
+{
+	char value[4];
+	const bool paid = GetEnvironmentVariableA("BATTLEPOD_FREE_PLAY", value, sizeof(value)) == 1 && value[0] == '0';
+	for (auto& option : operatorOptions)
+	{
+		if (!option.variable) { option.value = paid ? Paid : 0; continue; }
+		const DWORD length = GetEnvironmentVariableA(option.variable, value, sizeof(value));
+		option.value = length && length < sizeof(value) ? atoi(value) : -1;
+		if (option.value > option.maximum) option.value = -1;
+	}
+	void* target = (void*)(imageBase + 0x45CD0);
+	if (memcmp(target, "\x40\x57\x48\x81\xEC\x90\x00\x00\x00\x48\xC7\x44\x24\x68", 14) ||
+		MH_CreateHook(target, ReadOptionHook, (void**)&ReadOptionOriginal) != MH_OK || MH_EnableHook(target) != MH_OK)
+		Trace("FALHA ao aplicar as opcoes do jogo");
+	// O menu de operador salvo tem Free Play ligado, o que pode pular a leitura do custo: sempre ler.
+	if (!memcmp((void*)(imageBase + 0x4DBAD), "\x85\xC0\x74\x45", 4)) injector::WriteMemory<BYTE>(imageBase + 0x4DBAF, 0xEB, true);
+	else Trace("FALHA ao preparar o Free Play");
+}
+
 extern LPCSTR hookPort;
 
 static InitFunction StarWarsJapEs3XFunc([]()
@@ -327,8 +369,6 @@ static InitFunction StarWarsJapEs3XFunc([]()
 		uintptr_t imageBase = (uintptr_t)GetModuleHandleA(0);
 
 		hookPort = "COM3";
-
-		BorderlessFullscreen = GetPrivateProfileIntA("General", "Borderless Fullscreen", 0, ".\\teknoparrot.ini");
 
 		GenerateDongleData();
 
@@ -341,18 +381,10 @@ static InitFunction StarWarsJapEs3XFunc([]()
 		MH_CreateHookApi(L"hasp_windows_x64_100610.dll", "hasp_logout", Hook_hasp_logout, NULL);
 		MH_CreateHookApi(L"hasp_windows_x64_100610.dll", "hasp_login", Hook_hasp_login, NULL);
 		MH_CreateHookApi(L"xinput1_3.dll", "XInputGetState", &XInputStateStarWars, NULL);
-		if (BorderlessFullscreen)
-			MH_CreateHook((void*)(imageBase + 0x9DDC90), WindowResHook, (void**)&WindowResOri);
-		if (ToBool(config["General"]["Disable Rumble"]))
-		{
-			MH_CreateHookApi(L"xinput1_3.dll", "XInputSetState", &XInputStateStarWars, NULL);
-		}
 		MH_EnableHook(MH_ALL_HOOKS);
 
-		if (ToBool(config["General"]["Remove Camera Error"]))
-		{
-			injector::MakeNOP(imageBase + 0xD2BAE, 6, true);
-		}
+		// Remove o aviso de erro da câmera
+		injector::MakeNOP(imageBase + 0xD2BAE, 6, true);
 
 	}, GameID::StarWarsJapEs3X);
 
@@ -370,8 +402,6 @@ static InitFunction StarWarsEs3XFunc([]()
 	
 	GenerateDongleData();
 
-	BorderlessFullscreen = GetPrivateProfileIntA("General", "Borderless Fullscreen", 0, ".\\teknoparrot.ini");
-	
 	MH_Initialize();
 	MH_CreateHookApi(L"hasp_windows_x64_100610.dll", "hasp_write", Hook_hasp_write, NULL);
 	MH_CreateHookApi(L"hasp_windows_x64_100610.dll", "hasp_read", Hook_hasp_read, NULL);
@@ -381,20 +411,12 @@ static InitFunction StarWarsEs3XFunc([]()
 	MH_CreateHookApi(L"hasp_windows_x64_100610.dll", "hasp_logout", Hook_hasp_logout, NULL);
 	MH_CreateHookApi(L"hasp_windows_x64_100610.dll", "hasp_login", Hook_hasp_login, NULL);
 	MH_CreateHookApi(L"xinput1_3.dll", "XInputGetState", &XInputStateStarWars, NULL);
-	if (BorderlessFullscreen)
-		MH_CreateHook((void*)(imageBase + 0x9DEC50), WindowResHook, (void**)&WindowResOri);
-	else if (MH_CreateHook((void*)(imageBase + 0x9DEC50), ResizeHook, (void**)&ResizeOriginal) != MH_OK)
+	if (MH_CreateHook((void*)(imageBase + 0x9DEC50), ResizeHook, (void**)&ResizeOriginal) != MH_OK)
 		Trace("FALHA ao interceptar a resolucao");
-	if (ToBool(config["General"]["Disable Rumble"]))
-	{
-		MH_CreateHookApi(L"xinput1_3.dll", "XInputSetState", &XInputStateStarWars, NULL);
-	}	
 	MH_EnableHook(MH_ALL_HOOKS);
 
-	if (ToBool(config["General"]["Remove Camera Error"]))
-	{
-		injector::MakeNOP(imageBase + 0xD82EE, 6, true);
-	}
+	// Remove o aviso de erro da câmera
+	injector::MakeNOP(imageBase + 0xD82EE, 6, true);
 	BlockCamera(imageBase);
 	EnablePause(imageBase);
 
@@ -454,26 +476,17 @@ static InitFunction StarWarsEs3XLauncherFunc([]()
 	MH_CreateHookApi(L"msvcr100.dll", "_mkdir", _mkdirHook, (void**)&g_orig_mkdir);
 	MH_EnableHook(MH_ALL_HOOKS);
 
+	ApplyOperatorOptions(imageBase);
+
 	// Ignore Projector Error
 	injector::WriteMemory<BYTE>(imageBase + 0x35580, 0xC3, true);
-
-	if (ToBool(config["General"]["FreePlay"]))
-	{
-		injector::MakeNOP(imageBase + 0x4DD2F, 6, true);
-		injector::MakeNOP(imageBase + 0x4DBEA, 7, true);
-		//injector::MakeNOP(imageBase + 0x4DD53, 7, true);
-		injector::MakeNOP(imageBase + 0x4DDA2, 6, true);
-	}
 
 	// Don't minimize all windows
 	injector::MakeNOP(imageBase + 0x33AE2, 6);
 	injector::WriteMemory<WORD>(imageBase + 0x33A45, 0xE990, true);
 
 	// Don't hide cursor pls
-	if (!ToBool(config["General"]["HideCursor"]))
-	{
-		injector::MakeNOP(imageBase + 0x342B3, 6);
-	}
+	injector::MakeNOP(imageBase + 0x342B3, 6);
 
 	memset(newFileName, 0, MAX_PATH);
 	GetCurrentDirectoryA(MAX_PATH, newFileName);
