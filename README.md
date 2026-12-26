@@ -2,6 +2,19 @@
 
 Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O repositório não contém o jogo. O código é próprio, exceto a pasta `GameDll`, derivada do OpenParrot. Licença: [GPL-3.0](LICENSE).
 
+## O jogo e o arcade original
+
+<p align="center">
+  <a href="Docs/Imagens/combate-espacial.jpg"><img src="Docs/Imagens/combate-espacial.jpg" width="49%" alt="Vista da cabine durante um combate espacial sobre um planeta"></a>
+  <a href="Docs/Imagens/combate-sobre-a-agua.jpg"><img src="Docs/Imagens/combate-sobre-a-agua.jpg" width="49%" alt="Caças em combate sobre a água, entre montanhas"></a>
+</p>
+
+<p align="center">
+  <a href="Docs/Imagens/arcade-original.jpeg"><img src="Docs/Imagens/arcade-original.jpeg" width="65%" alt="Dois gabinetes originais de Star Wars Battle Pod lado a lado, com assentos e controles"></a>
+  <br>
+  <em>Gabinetes originais de Star Wars Battle Pod.</em>
+</p>
+
 ## Versão necessária do jogo
 
 **Star Wars Battle Pod 1.00 (2014), Namco ES3.** É a única versão testada, com as cinco fases originais.
@@ -145,6 +158,6 @@ Todo o repositório é distribuído sob a GPL-3.0, em `LICENSE`. Os componentes 
 - **Star Wars** e todos os nomes, personagens e elementos relacionados são marcas registradas e/ou direitos autorais da Lucasfilm Ltd., empresa da The Walt Disney Company.
 - **Star Wars Battle Pod** é um jogo de arcade desenvolvido e publicado pela Bandai Namco sob licença. Bandai Namco e Namco são marcas de seus respectivos donos.
 - Unreal Engine é marca da Epic Games. Windows, DirectX, Xbox e .NET são marcas da Microsoft. As demais marcas pertencem a seus respectivos donos.
-- O ícone e o menu usam o logotipo do jogo, que pertence a seus donos e não é coberto pela licença deste projeto.
+- O logotipo usado no ícone e no menu, as capturas de tela e a fotografia dos gabinetes pertencem aos respectivos titulares e não são cobertos pela licença deste projeto.
 - Este repositório não inclui o jogo, seus arquivos, chaves ou dados, nem indica onde obtê-los. Use apenas com uma cópia que você tenha o direito de usar.
 - O software é fornecido como está, sem garantia de qualquer tipo.
