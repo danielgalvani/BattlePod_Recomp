@@ -4,8 +4,8 @@
 
 - **Como jogar:** `BattlePod.exe`, na pasta do jogo. Não usa o TeknoParrot nem nada do D:.
 - **Código:** `<Projetos>\BattlePod_Recomp`. Compilar, testar e instalar com `Instalar.ps1`.
-- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 5):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas e fim do uso do `teknoparrot.ini`.
-- **Na branch `controles`:** troca de botões e inversões pelo menu, e ícone do programa. Confirmado pelo usuário.
+- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 6):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas, fim do uso do `teknoparrot.ini`, troca de botões e inversões pelo menu, ícone, logotipo e aviso de marcas.
+- **Versão do jogo:** 1.00 (2014), com as 5 fases originais. Ver "Versão do jogo e montagem do zero".
 - **Escolhas do menu:** ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows. `Camera` está no mesmo arquivo, sem item no menu.
 - **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos pode ir direto na `main`.
 - **Versão japonesa do jogo:** resolução, opções do jogo, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.
@@ -148,7 +148,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 
 ### Controles
 
-- Seção do menu feita na branch `controles`, 26/12/2026 (`App\ControlsPage.cs`; botões e leitura em `App\Controls.cs`). Troca os botões de atirar, arma secundária, mudar visão, iniciar e ficha, inverte a mira vertical e o acelerador e restaura o padrão.
+- Seção do menu feita em 26/12/2026 (`App\ControlsPage.cs`; botões e leitura em `App\Controls.cs`). Troca os botões de atirar, arma secundária, mudar visão, iniciar e ficha, inverte a mira vertical e o acelerador e restaura o padrão.
 - No `BattlePod.ini`: `ButtonFire`, `ButtonSecondary`, `ButtonView`, `ButtonStart`, `ButtonCoin` (nomes em `PadButtons.Names`), `ReverseY` (padrão `on`, como no antigo `teknoparrot.ini`) e `ReverseThrottle` (padrão `off`). Nome desconhecido vale o padrão.
 - **Botão já usado por outra ação da lista:** as duas trocam entre si. **Botões do operador** (L3 teste, R3 serviço, direcional cima/baixo, X) são fixos e perdem a função se escolhidos para uma ação.
 - Na espera pelo novo botão, Esc no teclado cancela, e ela desiste sozinha após cerca de 6 s. A navegação do menu não muda: A confirma, B volta.
@@ -182,12 +182,20 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - **É a pasta principal desde 26/12/2026.** Editar lá, inclusive estas notas (`Docs\RECOMP_NOTES.md`), e usar `Instalar.ps1`, que compila, testa, troca o `BattlePod.exe` e a BattlePodGame.dll e copia as notas para a pasta do jogo. Os fontes em `BattlePodStandalone` ficaram como registro. Está no GitHub (ver "GitHub").
 - A GameDll entrou no repositório em 26/12/2026, em `GameDll`, e é compilada pelo `Compilar.ps1`. Duas aberturas do jogo com essa compilação: conexão sem erros e fechamento normal. Ao mudar arquivos dela, atualizar `GameDll\NOTICE.md`.
 
+### Versão do jogo e montagem do zero
+
+- **Versão usada: 1.00 (2014), Namco ES3.** Identificada em 26/12/2026: `SWArcGame-Win64-Shipping.exe` compilado em 26/11/2014 e `RSLauncher.exe` em 27/11/2014; só as 5 fases originais (Yavin, Hoth, Endor, Estrela da Morte II e Graveyard). O número 1.00 vem do nome do zip; não foi encontrado nos arquivos.
+- **Existe outra versão, "The Force Awakens" (1.10, ES3X)**, com a fase Batalha de Takodana. Nada foi testado nela. Os endereços usados em volume, dificuldade, Free Play, pausa e câmera são dos executáveis da 1.00 e provavelmente teriam de ser localizados de novo.
+- **Comparação com um zip da 1.00 obtido à parte pelo usuário:** os 589 arquivos do zip são idênticos (tamanho e CRC32) aos da pasta em uso. O zip tem a marca `[TP]` (TeknoParrot) no nome, portanto não prova ser uma cópia original da cabine. Cinco arquivos têm data de 2020 na pasta em uso e podem ter sido alterados antes de chegar a nós: `Startup.upk`, `SWArcGame.upk`, `DefaultEngine.ini`, `BaseEditor.ini` e `BaseSystemSettings.ini`.
+- **Montagem do zero, confirmada pelo usuário:** os 589 arquivos do zip mais 3 nossos bastam: `BattlePod.exe` na raiz, `BattlePodStandalone\ClientIO\bin\BattlePodIO.dll` e `BattlePodStandalone\GameDll\bin\BattlePodGame.dll`. `BattlePodLauncher.exe`, `BattlePod.ini` e os dados em `Launcher\OpenParrot` são criados sozinhos. O computador precisa do .NET 8 Desktop Runtime.
+- **O `Instalar.ps1` ainda não serve para uma pasta limpa:** ele copia antes as DLLs anteriores, que não existem nela. No teste, os 3 arquivos foram copiados à mão.
+
 ### GitHub
 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
 - Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
 - Antes de tornar público: revisar o que a GameDll traz do OpenParrot e trocar o ícone e a imagem do menu, que são o logotipo oficial, por arte própria.
-- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa) e 5 (seções do menu e opções do jogo). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
+- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa), 5 (seções do menu e opções do jogo) e 6 (controles, ícone, logotipo e aviso de marcas). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
 
 ### Ideias em aberto
 
