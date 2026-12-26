@@ -211,6 +211,7 @@ sealed class InstallWindow : Form
         g.DrawRectangle(border, S(2), S(2), Width - S(5), Height - S(5));
         int logoWidth = S(148) * logo.Width / logo.Height;
         g.DrawImage(logo, (Width - logoWidth) / 2, S(22), logoWidth, S(148));
+        Theme.DrawVersion(g, scale);
         g.DrawString(Texts.LanguageTitle, text, muted, Line(176, 32), center);
         g.DrawString(finished ? Texts.InstalledTitle : Texts.InstallTitle, title, accent, Line(274, 40), center);
         if (finished)

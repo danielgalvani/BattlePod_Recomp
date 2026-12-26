@@ -123,6 +123,7 @@ static class App
                 return (current, controller.Slot);
             });
             var serving = Task.Run(() => server.Run(TimeSpan.FromSeconds(60)));
+            Write(log, "BattlePod " + Theme.Version);
             if (choice != null) Write(log, choice);
             Write(log, $"Resolução: {sizes[size]}, tela: {Resolution.Modes[mode]}");
             Write(log, "Opções do jogo: " + string.Join(", ", GameOptions.All.Select(option => $"{option.Key}={Settings.Load(root, option.Key) ?? "padrão"}")));

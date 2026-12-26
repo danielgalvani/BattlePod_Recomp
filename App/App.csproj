@@ -3,6 +3,9 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
     <AssemblyName>BattlePod</AssemblyName>
+    <!-- Versão do nosso programa, não do jogo. Aparece no menu, no log e no nome do zip da release. -->
+    <Version>0.9.0</Version>
+    <Product>Battle Pod</Product>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationIcon>Recursos\BattlePod.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
