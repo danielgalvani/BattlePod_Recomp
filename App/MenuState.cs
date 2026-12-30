@@ -1,5 +1,5 @@
 enum MenuAction { None, Start, Close }
-enum MenuKind { List, Radio, Slider, Button, Toggle, Command }
+enum MenuKind { List, Radio, Slider, Button, Toggle, Command, Switch } // Switch: a opção 0 é ligado
 
 // Textos lidos a cada uso: mudam junto com o idioma. "changed" avisa a cada escolha.
 sealed class MenuItem(Func<string> title, MenuKind kind, Func<IReadOnlyList<string>> options, int selected, Action<int>? changed = null)
@@ -87,19 +87,20 @@ sealed class MenuState(params MenuPage[] pages)
         {
             int step = now.Right ? 1 : -1;
             if (Focus == Tabs) ShowPage(Page + step);
+            else if (Current is { Kind: MenuKind.Switch } onOff) onOff.Select(now.Right ? 0 : 1); // Para o lado em que a chave anda
             else if (Current is { Kind: MenuKind.Radio or MenuKind.Slider or MenuKind.Toggle } item) item.Select(item.Selected + step);
         }
         return MenuAction.None;
     }
 
-    // Confirmação de um item das páginas compactas.
+    // Confirmação de um item com o título dentro da linha.
     public void Activate(int item)
     {
         Focus = item;
         version++;
         var target = Items[item];
         if (target.Kind == MenuKind.Button) { Capture = item; waited = 0; }
-        else target.Select(target.Kind == MenuKind.Toggle ? 1 - target.Selected : 0);
+        else target.Select(target.Kind is MenuKind.Toggle or MenuKind.Switch ? 1 - target.Selected : 0);
     }
     public void CancelCapture() { Capture = -1; version++; }
 

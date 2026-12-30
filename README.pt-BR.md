@@ -35,6 +35,7 @@ O jogo não está incluído: use a sua própria cópia, em `.zip` ou já descomp
 - **Dificuldade:** cinco níveis, de "Sem morrer" a "Muito difícil". Muda quanto dano a nave aguenta.
 - **Volume** do jogo e da demonstração, separados.
 - **Free Play:** ligado por padrão. Desligado, o jogo pede fichas: Back no controle (pode ser trocado) ou 5 no teclado.
+- **Menu do gabinete (L3):** desligado por padrão, porque abri-lo sem querer reinicia o jogo. [Veja como funciona](#menu-do-gabinete-l3).
 - **Placa de vídeo:** escolha entre as placas do computador.
 - **Resolução:** de 1280x720 a 3840x2160, conforme o tamanho da tela.
 - **Ultrawide (experimental).** As proporções 21:9 e 32:9 mostram mais do cenário nas laterais, sem esticar nem cortar a imagem.
@@ -66,9 +67,24 @@ As escolhas do menu ficam no arquivo `BattlePod.ini`, ao lado do `BattlePod.exe`
 | Iniciar | Start | Sim |
 | Ficha, com o Free Play desligado | Back, ou 5 no teclado | Só o do controle |
 | Pausa | Esc no teclado | Só no `BattlePod.ini` |
-| Menu de operador: teste, serviço, navegar e confirmar | L3, R3, direcional cima/baixo e X | Não |
+| Menu do gabinete: abrir (segure), serviço, navegar e confirmar | L3, R3, direcional cima/baixo e X | Não; o L3 só funciona com a opção ligada na seção Jogo |
 
-Um botão do menu de operador perde essa função se for escolhido para outra ação. Não é possível jogar só pelo teclado.
+Um botão do menu do gabinete perde essa função se for escolhido para outra ação. Não é possível jogar só pelo teclado.
+
+## Menu do gabinete (L3)
+
+O jogo original tem um menu de operador, para mudar as configurações do fliperama. Para abri-lo:
+
+1. No menu inicial do BattlePod, abra a seção **Jogo** e ligue **MENU DO GABINETE (L3)**. A opção vem desligada.
+2. Inicie o jogo e segure o L3 (o clique do analógico esquerdo).
+3. Use o direcional para cima e para baixo para navegar e X para confirmar.
+
+Antes de usar:
+
+- **Ele interrompe a partida.** Abrir esse menu reinicia o jogo e pode tirá-lo da tela cheia sem borda. Ao terminar, desligue a opção para não abri-lo sem querer.
+- **Por enquanto, não dá para trocar o L3 por outro botão.** Os outros botões desse menu também são fixos.
+- **Deixe o L3 livre.** Se ele for escolhido para outra ação na seção **Controles**, o menu do gabinete não abre, mesmo com a opção ligada. O mesmo vale para o direcional cima/baixo e o X: escolhidos para outra ação, deixam de funcionar nesse menu.
+- **O menu do BattlePod tem prioridade.** Mude por ele a dificuldade, os volumes, o idioma e o Free Play: essas escolhas valem no lugar das feitas no menu do gabinete.
 
 ## Privacidade: câmera do computador
 

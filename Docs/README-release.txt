@@ -15,6 +15,9 @@ are missing:
 
 The game is NOT included. Only version 1.00 (2014) has been tested.
 
+Updating from an older version: close the game, then copy everything inside this
+folder over your current one and replace the files. Your game and settings stay.
+
 PORTUGUES
 1. Extraia esta pasta em um lugar com cerca de 5 GB livres (fora de Arquivos de
    Programas).
@@ -30,6 +33,10 @@ avisa se faltarem:
 - DirectX End-User Runtimes (June 2010)
 
 O jogo NAO esta incluido. So a versao 1.00 (2014) foi testada.
+
+Para atualizar uma versao anterior: feche o jogo, copie tudo o que esta nesta
+pasta para cima da sua pasta atual e substitua os arquivos. O jogo e as suas
+opcoes continuam la.
 
 LICENSE / LICENCA
 GPL-3.0, see / veja Licencas. Source code / codigo-fonte:

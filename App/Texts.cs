@@ -40,6 +40,8 @@ static class Texts
     public static string Volume => Pick("GAME VOLUME", "VOLUMEN DEL JUEGO", "ГРОМКОСТЬ ИГРЫ", "VOLUME PERMAINAN", "ระดับเสียงเกม", "VOLUME DO JOGO");
     public static string DemoVolume => Pick("DEMO VOLUME", "VOLUMEN DE LA DEMOSTRACIÓN", "ГРОМКОСТЬ ДЕМОНСТРАЦИИ", "VOLUME DEMO", "ระดับเสียงเดโม", "VOLUME DA DEMONSTRAÇÃO");
     public static string FreePlay => "FREE PLAY";
+    public static string OperatorMenu => Pick("IN-GAME MENU (L3)", "MENÚ DE LA CABINA (L3)", "МЕНЮ АВТОМАТА (L3)", "MENU KABINET (L3)", "เมนูตู้เกม (L3)", "MENU DO GABINETE (L3)");
+    public static string[] OnOff => Pick<string[]>(["On", "Off"], ["Sí", "No"], ["Вкл.", "Выкл."], ["Aktif", "Nonaktif"], ["เปิด", "ปิด"], ["Ligado", "Desligado"]);
     // Desligado, mostra como colocar ficha: o botão escolhido no controle ou 5 no teclado.
     public static string CoinButton { get; set; } = "Back";
     public static string[] FreePlayNames => Pick<string[]>(
