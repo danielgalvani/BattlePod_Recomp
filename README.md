@@ -22,7 +22,7 @@ BattlePod runs the Star Wars Battle Pod arcade game on Windows without TeknoParr
 **Star Wars Battle Pod 1.00 (2014), Namco ES3** is the only version tested. It includes the five original stages.
 
 - The installer recognizes version 1.00. For other versions, it displays a compatibility warning and lets you proceed.
-- Version 1.10, “The Force Awakens” (Namco ES3X), is untested.
+- The Japanese version 1.10, “The Force Awakens” (Namco ES3X), **does not work**: it opens but stops at the cabinet’s USB dongle check.
 - The Japanese version has [feature limitations](#features).
 
 The game is not included. Supply your own copy as a `.zip` archive or an extracted game folder.
@@ -37,6 +37,7 @@ The game is not included. Supply your own copy as a `.zip` archive or an extract
 - **Free Play.** Enabled by default. When disabled, press Back on the controller or 5 on the keyboard to insert a coin. You can remap the controller button.
 - **Graphics card.** Choose which GPU to use.
 - **Resolution.** Choose from 1280×720 to 3840×2160, depending on your display.
+- **Ultrawide (experimental).** Choose the 21:9 or 32:9 aspect ratio to show more of the scene on both sides instead of stretching or cropping it.
 - **Display mode.** Choose windowed, borderless full screen (default), or exclusive full screen.
 - **Pause.** Press Esc to pause video and audio, then choose Continue or Quit. The game stays paused if you switch apps. The original arcade game has no pause feature.
 - **XInput controller support.** Use an Xbox controller or another XInput-compatible controller. Remap buttons and invert vertical aiming or throttle in the menu.

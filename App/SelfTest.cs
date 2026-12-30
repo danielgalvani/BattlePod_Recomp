@@ -60,14 +60,14 @@ static class SelfTest
                 new MenuItem(() => Texts.DemoVolume, MenuKind.Slider, GameOptions.DemoVolume.Names, 4),
                 new MenuItem(() => Texts.FreePlay, MenuKind.Radio, GameOptions.FreePlay.Names, 0)),
             new ControlsPage(images).Page,
-            new(() => Texts.Graphics, new MenuItem(() => Texts.Gpu, MenuKind.List, () => gpus, 0), new MenuItem(() => Texts.Resolution, MenuKind.List, () => Resolution.List(new(2560, 1600)), 2),
+            new(() => Texts.Graphics, new MenuItem(() => Texts.Gpu, MenuKind.List, () => gpus, 0), new MenuItem(() => Texts.Aspect, MenuKind.Radio, () => Resolution.Aspects(new(2560, 1600)), 0), new MenuItem(() => Texts.Resolution, MenuKind.List, () => Resolution.List(new(2560, 1600), "16:9"), 2),
                 new MenuItem(() => Texts.Screen, MenuKind.Radio, () => Texts.Modes, 1))];
         string[] both = ["NVIDIA GeForce RTX", "Intel UHD Graphics"];
         void Picture(string name, string[] gpus, Action<MenuState>? prepare = null, bool busy = false) => StartMenu.Save(Path.Combine(images, name), Pages(gpus), prepare, busy);
         Picture("menu.png", both);
         Picture("menu-lista.png", both, state => { state.ShowPage(3); state.OpenList(0); });
-        Picture("menu-resolucao.png", both, state => { state.ShowPage(3); state.OpenList(1); });
-        Picture("menu-tela.png", both, state => { state.ShowPage(3); state.Set(2, 1); });
+        Picture("menu-resolucao.png", both, state => { state.ShowPage(3); state.OpenList(2); });
+        Picture("menu-tela.png", both, state => { state.ShowPage(3); state.Set(3, 1); });
         Picture("menu-uma-placa.png", ["Intel UHD Graphics"], state => state.ShowPage(2));
         Picture("menu-controles.png", both, state => { state.ShowPage(2); state.Activate(6); });
         Picture("menu-iniciando.png", both, busy: true);
@@ -81,7 +81,7 @@ static class SelfTest
             string code = GameOptions.Language.Values[i];
             Picture($"menu-{code}-1.png", both, state => state.OpenList(0));
             Picture($"menu-{code}-2.png", both, state => { state.ShowPage(1); state.OpenList(0); state.CloseList(); });
-            Picture($"menu-{code}-3.png", both, state => { state.ShowPage(3); state.Set(2, 1); });
+            Picture($"menu-{code}-3.png", both, state => { state.ShowPage(3); state.Set(1, 1); });
             Picture($"menu-{code}-4.png", both, state => { state.ShowPage(2); state.Activate(1); });
             ExitPrompt.Save(Path.Combine(images, $"prompt-{code}.png"), false);
         }
@@ -135,12 +135,18 @@ static class SelfTest
         var held = State(2);
         if (held.Update(start with { Confirm = true }) != MenuAction.None) throw new InvalidDataException("Botão já pressionado");
         if (Resolution.Apply("borderless", "1280x720", new(2560, 1600)) != ("2560x1600", "1280x720") ||
-            Resolution.Apply("windowed", "1280x720", new(2560, 1600)) != ("1280x720", null) ||
+            Resolution.Apply("windowed", "1280x720", new(2560, 1600)) != ("1280x720", null) || Resolution.Apply("windowed", "2560x1080", new(2560, 1600)) != ("2560x1080", "3520x1485") ||
             Resolution.Apply("fullscreen", "1280x720", new(2560, 1600)) != ("2560x1600", "1280x720")) throw new InvalidDataException("Tamanhos do modo");
-        var sizes = Resolution.List(new(2560, 1600));
+        var sizes = Resolution.List(new(2560, 1600), "16:9");
+        var aspects = Resolution.Aspects(new(2560, 1600));
         if (sizes.Count != 4 || sizes[^1] != "2560x1440" || Resolution.Pick(sizes, null) != 2 || Resolution.Pick(sizes, "2560x1440") != 3 ||
-            Resolution.Pick(sizes, "3840x2160") != 2 || Resolution.Pick(Resolution.List(new(1366, 768)), null) != 0 || Resolution.List(new(800, 600)).Count != 1)
+            Resolution.Pick(sizes, "3840x2160") != 2 || Resolution.Pick(Resolution.List(new(1366, 768), "16:9"), null) != 0 || Resolution.List(new(800, 600), "16:9").Count != 1)
             throw new InvalidDataException("Resoluções");
+        if (!aspects.SequenceEqual(["16:9", "21:9", "32:9"]) || Resolution.Aspects(new(1920, 1080)).Count != 1 || Resolution.Aspects(new(800, 600)).Count != 1 ||
+            Resolution.Aspect(aspects, null) != 0 || Resolution.Aspect(aspects, "1600x900") != 0 || Resolution.Aspect(aspects, "2560x1080") != 1 ||
+            Resolution.Aspect(Resolution.Aspects(new(1920, 1080)), "2560x1080") != 0 || !Resolution.List(new(2560, 1600), "21:9").SequenceEqual(["2560x1080"]) ||
+            Resolution.List(new(3440, 1440), "21:9") is not { Count: 2 } wide || Resolution.Pick(wide, "1920x1080") != 1)
+            throw new InvalidDataException("Proporções");
         string folder = Directory.CreateTempSubdirectory("BattlePod").FullName;
         try
         {
@@ -187,7 +193,7 @@ static class SelfTest
         try
         {
             string[] game = ["Launcher/RSLauncher.exe", "Launcher/Data/a.txt", "Binaries/Win64/SWArcGame-Win64-Shipping.exe", "init.txt", "vazio.bin"];
-            string[] ours = ["BattlePod.exe", "BattlePod.ini", "BattlePodStandalone/x.dll"];
+            string[] ours = ["init.ps1", "Launcher/setip.ps1", "BattlePod.exe", "BattlePod.ini", "BattlePodStandalone/x.dll"];
             string Zip(string name, IEnumerable<string> files)
             {
                 string path = Path.Combine(folder, name);
@@ -211,7 +217,7 @@ static class SelfTest
                 using var package = GamePackage.Open(source, target) ?? throw new InvalidDataException("Instalação: jogo não encontrado");
                 long done = 0;
                 package.CopyTo(target, bytes => done = bytes, cancel);
-                Check(done == package.Size && package.Count == game.Length && !package.Known, "progresso");
+                Check(done == package.Size && package.Count == game.Length && package.Version == null, "progresso");
             }
             void Fails<T>(string name, string source, string target, CancellationToken cancel = default) where T : Exception
             {
@@ -256,7 +262,7 @@ static class SelfTest
                     void Picture(int number, string source, Func<string> status, bool error = false, double progress = -1, string[]? missing = null) =>
                         InstallWindow.Save(Path.Combine(images, $"instalar-{GameOptions.Language.Values[i]}-{number}.png"), @"C:\Jogos\BattlePod", source, status, error, progress, missing);
                     Picture(1, "", () => "", missing: ["Visual C++ 2010 SP1 x64", "DirectX End-User Runtimes (June 2010)"]);
-                    Picture(2, @"D:\Downloads\jogo.zip", () => Texts.Found(false, 589, 4112000000));
+                    Picture(2, @"D:\Downloads\jogo.zip", () => Texts.Found(GamePackage.Unsupported, 589, 4112000000));
                     Picture(3, @"D:\Downloads\jogo.zip", () => Texts.Copying(42), progress: 0.42);
                     InstallWindow.Save(Path.Combine(images, $"instalar-{GameOptions.Language.Values[i]}-5.png"), @"C:\Jogos\BattlePod", @"D:\Downloads\jogo.zip", () => "", finished: true);
                     Picture(4, @"D:\Downloads", () => Texts.NotFound, error: true);

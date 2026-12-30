@@ -4,12 +4,12 @@
 
 - **Como jogar:** `BattlePod.exe`, na pasta do jogo. Não usa o TeknoParrot nem nada do D:.
 - **Código:** `<Projetos>\BattlePod_Recomp`. Compilar, testar e instalar com `Instalar.ps1`.
-- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 9):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas, fim do uso do `teknoparrot.ini`, troca de botões e inversões pelo menu, ícone, logotipo, aviso de marcas, tela de instalação do jogo e release (`Publicar.ps1`), versão do programa no menu.
+- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 11):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas, fim do uso do `teknoparrot.ini`, troca de botões e inversões pelo menu, ícone, logotipo, aviso de marcas, tela de instalação do jogo e release (`Publicar.ps1`), versão do programa no menu.
 - **Versão do jogo:** 1.00 (2014), com as 5 fases originais. Ver "Versão do jogo e montagem do zero".
 - **Release 0.9.0:** publicada pelo usuário em 26/12/2026 (tag `v0.9.0`, commit `c0bd352`). O repositório é privado: só quem tem acesso a ele baixa.
-- **Próximo passo combinado:** avaliar a versão 1.10 do jogo. O usuário vai colocar o zip em `<Projetos>\Battle Pod 1.10 limpo`. Começar comparando com a 1.00 (zip em `<Projetos>\Battle Pod 1.00 limpo`), sem abrir o jogo, para ver o que mudou nos executáveis e quais endereços da GameDll precisam ser localizados de novo.
+- **Na branch `protecoes-windows`:** proteções do Windows, scripts do fabricante fora da instalação, aviso sobre a 1.10 e resoluções ultrawide. Em 29/12/2026, a 1.00 abriu com essa DLL, chegou à demonstração em 1920x1080 na janela e fechou com código 0. Pausa e controles não foram exercitados nesse teste; depois, o usuário jogou e aprovou.
 - **Escolhas do menu:** ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows. `Camera` está no mesmo arquivo, sem item no menu.
-- **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos pode ir direto na `main`.
+- **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos podia ir direto na `main`; desde 26/12/2026, o GitHub recusa push direto nela e exige PR para tudo.
 - **Versão japonesa do jogo:** resolução, opções do jogo, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.
 
 As próximas seções detalham cada parte. As marcadas como histórico descrevem etapas superadas. De "Objetivo" até o fim, tudo é anterior ao `BattlePod.exe`: continuam valendo os "Cuidados", o protocolo JVS e o mapa dos controles.
@@ -187,7 +187,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 ### Versão do jogo e montagem do zero
 
 - **Versão usada: 1.00 (2014), Namco ES3.** Identificada em 26/12/2026: `SWArcGame-Win64-Shipping.exe` compilado em 26/11/2014 e `RSLauncher.exe` em 27/11/2014; só as 5 fases originais (Yavin, Hoth, Endor, Estrela da Morte II e Graveyard). O número 1.00 vem do nome do zip; não foi encontrado nos arquivos.
-- **Existe outra versão, "The Force Awakens" (1.10, ES3X)**, com a fase Batalha de Takodana. Nada foi testado nela. Os endereços usados em volume, dificuldade, Free Play, pausa e câmera são dos executáveis da 1.00 e provavelmente teriam de ser localizados de novo.
+- **Existe outra versão, "The Force Awakens" (1.10, ES3X)**, com a fase Batalha de Takodana. Testada em 26/12/2026: a cópia do usuário é a japonesa (`DSW110_JP`), a mesma que a GameDll já identificava. Launcher, vídeo e JVS funcionam, mas o jogo para em "18-22 USB DONGLE ERROR 2". O trecho da chave é igual ao do OpenParrot original, e o TeknoParrotUI usa o núcleo fechado para ela. **Decisão:** não criar um contorno novo para a proteção. Retomar só se o OpenParrot publicar suporte. A instalação reconhece a 1.10 e avisa que não funciona.
 - **Comparação com um zip da 1.00 obtido à parte pelo usuário:** os 589 arquivos do zip são idênticos (tamanho e CRC32) aos da pasta em uso. O zip tem a marca `[TP]` (TeknoParrot) no nome, portanto não prova ser uma cópia original da cabine. Cinco arquivos têm data de 2020 na pasta em uso e podem ter sido alterados antes de chegar a nós: `Startup.upk`, `SWArcGame.upk`, `DefaultEngine.ini`, `BaseEditor.ini` e `BaseSystemSettings.ini`.
 - **Montagem do zero, confirmada pelo usuário:** os 589 arquivos do zip mais 3 nossos bastam: `BattlePod.exe` na raiz, `BattlePodStandalone\ClientIO\bin\BattlePodIO.dll` e `BattlePodStandalone\GameDll\bin\BattlePodGame.dll`. `BattlePodLauncher.exe`, `BattlePod.ini` e os dados em `Launcher\OpenParrot` são criados sozinhos. Hoje a tela de instalação faz essa montagem (ver "Instalação e release").
 - **O `Instalar.ps1` ainda não serve para uma pasta limpa:** ele copia antes as DLLs anteriores, que não existem nela. Para uma pasta limpa, usar a release.
@@ -201,8 +201,9 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - **Versão:** reconhece a 1.00 pelo CRC32 dos dois executáveis. Com outra, avisa e deixa instalar.
 - **Release (`Publicar.ps1`):** `BattlePod.exe` com o .NET embutido (cerca de 66 MB), as duas DLLs, `README.txt` (feito de `Docs\README-release.txt`) e licenças. Gera também `bin\release\BattlePod-<versão>.zip`, sempre da pasta limpa, para nunca levar o jogo. O `Instalar.ps1` continua usando o executável pequeno, que precisa do .NET 8 instalado.
 - **Para publicar uma versão nova:** 1) mudar `Version` no `App.csproj`, em branch, e fazer o merge; 2) rodar o `Publicar.ps1` em um clone novo da `main`, para o zip ter exatamente o que está no GitHub; 3) criar a release com a tag `v<versão>` e anexar o zip. O usuário publica pela página do GitHub.
-- **`init.ps1`:** vem no pacote do jogo e é copiado junto. Nosso programa não o usa. Não executar: ele altera firewall, discos e BitLocker.
-- **Versão do programa:** só em `App\App.csproj` (`Version`); mudar a cada release. Começou em 0.9.0, para não ser confundida com a versão 1.00 do jogo e deixar a 1.0 para a publicação.
+- **Scripts do fabricante (`.ps1`):** a instalação não os copia mais. Não executar: o `init.ps1` altera firewall, discos e BitLocker; o `setip.ps1`, da 1.10, muda o IP do computador.
+- **Proteções do Windows na GameDll:** o launcher só pode abrir o jogo (`CreateProcessWHook`) e não consegue reiniciar o computador (`ExitWindowsHook`).
+- **Versão do programa:** só em `App\App.csproj` (`Version`); mudar a cada release. A próxima é a 0.9.1. Começou em 0.9.0, para não ser confundida com a versão 1.00 do jogo e deixar a 1.0 para a publicação.
 - **Privacidade:** os dados de depuração do `BattlePod.exe` levavam o caminho das pastas de quem compilou, com o nome do usuário do Windows. Corrigido com `PathMap` e `EnableSourceLink` no `App.csproj`, antes da primeira release. Eles vão compactados: uma busca simples no arquivo não os mostra. O `Publicar.ps1` os abre e para com erro se achar o caminho do repositório ou a pasta do usuário.
 - **Fora da release:** o jogo exige Visual C++ 2010 SP1 x64 e DirectX de junho de 2010. A tela avisa se faltarem. A `BattlePodIO.dll` passou a ser compilada com `/MT`, para não exigir o Visual C++ 2015 ou mais novo.
 - **Testado em 26/12/2026** com o zip da 1.00: cancelamento no meio removeu tudo; instalação em 22 a 38 s, 589 arquivos idênticos; menu aberto com o foco. A partir do zip da release, em português e com uma pasta real como origem: 17 s, arquivos idênticos, origem intacta. Não testado em computador sem os componentes.
@@ -212,17 +213,25 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
 - Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
 - Antes de tornar público: revisar o que a GameDll traz do OpenParrot e trocar o ícone e a imagem do menu, que são o logotipo oficial, por arte própria.
-- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa), 5 (seções do menu e opções do jogo), 6 (controles, ícone, logotipo e aviso de marcas), 7 (instalação do jogo e release), 8 (versão no menu) e 9 (caminhos pessoais fora do executável). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
+- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa), 5 (seções do menu e opções do jogo), 6 (controles, ícone, logotipo e aviso de marcas), 7 (instalação do jogo e release), 8 (versão no menu), 9 (caminhos pessoais fora do executável), 10 e 11 (documentação do usuário; README em inglês e em português). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
 
 ### Ideias em aberto
 
 Nenhuma foi iniciada.
 
+- **Ultrawide (feito em 30/12/2026, na branch `protecoes-windows`; ninguém testou ainda num monitor ultrawide).** O menu tem a proporção (16:9, 21:9 ou 32:9), e a lista de resoluções mostra só as dela que cabem na tela. 21:9: 2560x1080, 3440x1440, 3840x1600 e 5120x2160. 32:9: 2560x720, 3840x1080 e 5120x1440. No `BattlePod.ini` só a resolução é salva; a proporção sai dela.
+  - **Como o jogo desenha:** duas câmeras giradas 45 graus para cada lado, com 90 graus cada, uma em cada metade da imagem (herança do domo). No fim, uma passada usa um mapa (textura de 1920x1080, posição em B + G/256 e R + A/256) para juntar as duas numa imagem plana. Em 16:9 ele mostra só 60 dos 90 graus de cada lado. Placar, mira, legendas, telas cheias e vídeos são painéis 3D vistos pelas mesmas câmeras.
+  - **Solução:** `PerspectiveHook` (`StarWars.cpp`, +516110, retorno +5305BE) devolve às câmeras a altura de 16:9; `ExtendWarpMap` (`WindowedDx9.cpp`) estende o mapa para os lados e mantém o miolo 16:9. As faixas pretas seguem a proporção escolhida. Em 16:9 nada disso é ligado.
+  - **Testado com botões automáticos:** 2560x1080 em janela até o começo da fase da Estrela da Morte; até o título em Borderless, Full screen e 3840x1080. O 16:9 continuou igual.
+  - **Limites:** telas cheias (seleção de missão, vídeos) ocupam pouco mais que o centro 16:9, com o cenário aparecendo nas laterais. O serrilhado perto das bordas, leve em 16:9, fica mais visível, porque ali cada câmera tem menos pontos; mudar o filtro do mapa não ajuda.- **Domo virtual para Meta Quest (pedido do usuário em 26/12/2026, para o futuro).** O jogo roda no PC, e o Quest mostra a imagem num domo em volta do jogador, como na cabine original, com a cabeça livre para olhar ao redor. É avaliação; nada foi testado.
+  - **Caminho provável:** a GameDll já intercepta a imagem do DirectX 9 (`WindowedDx9.cpp`). Copiá-la para um programa separado, em OpenXR, que a projeta no domo. Os controles do Quest poderiam virar manche e acelerador pelo servidor JVS.
+  - **Limite:** a imagem continua plana, sem profundidade 3D.
+  - **Antes de começar:** o usuário testa o jogo numa tela virtual (Steam Link ou Virtual Desktop), em tela cheia sem borda, para avaliar atraso e conforto. Falta saber o modelo do Quest. Depois, protótipo só com imagem e movimento da cabeça.
+  - **VR completo fica para depois do domo, sem garantia:** exige achar a câmera no executável e desenhar cada quadro duas vezes. O UEVR não serve, pois só atende Unreal 4 e 5, e o jogo é Unreal 3.
 - Pausar também pelo controle. O Start já é um comando do jogo.
 - Ao sair do jogo, voltar ao menu inicial em vez de fechar tudo.
 - Opção de qualidade (tamanho do desenho) no modo Windowed.
 - Criar os PRs pela linha de comando (`gh`). O usuário prefere fazê-los por enquanto.
-- Deixar o `init.ps1` do fabricante fora da cópia feita pela instalação.
 
 ### BattlePodGame.dll: DLL própria
 

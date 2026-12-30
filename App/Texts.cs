@@ -17,6 +17,7 @@ static class Texts
 
     public static string Gpu => Pick("GRAPHICS CARD", "TARJETA GRÁFICA", "ВИДЕОКАРТА", "KARTU GRAFIS", "การ์ดจอ", "PLACA DE VÍDEO");
     public static string WindowsDefault => Pick("Windows default", "Predeterminada de Windows", "По умолчанию Windows", "Bawaan Windows", "ค่าเริ่มต้นของ Windows", "Padrão do Windows");
+    public static string Aspect => Pick("ASPECT RATIO", "RELACIÓN DE ASPECTO", "СООТНОШЕНИЕ СТОРОН", "RASIO ASPEK", "อัตราส่วนภาพ", "PROPORÇÃO");
     public static string Resolution => Pick("RESOLUTION", "RESOLUCIÓN", "РАЗРЕШЕНИЕ", "RESOLUSI", "ความละเอียด", "RESOLUÇÃO");
     public static string Screen => Pick("DISPLAY MODE", "PANTALLA", "РЕЖИМ ЭКРАНА", "MODE LAYAR", "โหมดหน้าจอ", "TELA");
     // Mesma ordem de Resolution.Modes.
@@ -124,10 +125,14 @@ static class Texts
     public static string Inside => Pick("BattlePod.exe is inside this folder. Choose another one.", "BattlePod.exe está dentro de esta carpeta. Elige otra.", "BattlePod.exe находится внутри этой папки. Выберите другую.",
         "BattlePod.exe ada di dalam folder ini. Pilih folder lain.", "BattlePod.exe อยู่ในโฟลเดอร์นี้ โปรดเลือกโฟลเดอร์อื่น", "O BattlePod.exe está dentro desta pasta. Escolha outra.");
     static string Gb(long bytes) => (bytes / 1073741824.0).ToString("0.0") + " GB";
-    public static string Found(bool known, int count, long size) => string.Format(known
-        ? Pick("Game found: version 1.00.", "Juego encontrado: versión 1.00.", "Игра найдена: версия 1.00.", "Permainan ditemukan: versi 1.00.", "พบเกม: เวอร์ชัน 1.00", "Jogo encontrado: versão 1.00.")
-        : Pick("Game found, but not version 1.00. It may not work.", "Juego encontrado, pero no es la versión 1.00. Puede no funcionar.", "Игра найдена, но это не версия 1.00. Она может не работать.",
-            "Permainan ditemukan, tetapi bukan versi 1.00. Mungkin tidak berfungsi.", "พบเกม แต่ไม่ใช่เวอร์ชัน 1.00 อาจใช้งานไม่ได้", "Jogo encontrado, mas não é a versão 1.00. Pode não funcionar."))
+    public static string Found(string? version, int count, long size) => (version == GamePackage.Unsupported
+        ? string.Format(Pick("Version {0} does not work: it stops at the USB dongle check.", "La versión {0} no funciona: se detiene en la llave USB.",
+            "Версия {0} не работает: останавливается на USB-ключе.", "Versi {0} tidak berfungsi: berhenti pada dongle USB.",
+            "เวอร์ชัน {0} ใช้งานไม่ได้: หยุดที่ดองเกิล USB", "A versão {0} não funciona: para na chave USB da cabine."), version)
+        : version != null
+        ? string.Format(Pick("Game found: version {0}.", "Juego encontrado: versión {0}.", "Игра найдена: версия {0}.", "Permainan ditemukan: versi {0}.", "พบเกม: เวอร์ชัน {0}", "Jogo encontrado: versão {0}."), version)
+        : Pick("Game found, but not a known version. It may not work.", "Juego encontrado, pero no es una versión conocida. Puede no funcionar.", "Игра найдена, но это неизвестная версия. Она может не работать.",
+            "Permainan ditemukan, tetapi versinya tidak dikenal. Mungkin tidak berfungsi.", "พบเกม แต่ไม่รู้จักเวอร์ชันนี้ อาจใช้งานไม่ได้", "Jogo encontrado, mas a versão não é conhecida. Pode não funcionar."))
         + string.Format("\n{0} {1}, {2}", count, Pick("files", "archivos", "файлов", "file", "ไฟล์", "arquivos"), Gb(size));
     public static string Copying(int percent) => Pick("Copying the game...", "Copiando el juego...", "Копирование игры...", "Menyalin permainan...", "กำลังคัดลอกเกม...", "Copiando o jogo...") + $" {percent}%";
     public static string NoSpace(long needed, long free) => string.Format(Pick("Not enough disk space: {0} needed, {1} free.", "No hay espacio suficiente: se necesitan {0}, hay {1} libres.", "Недостаточно места на диске: нужно {0}, свободно {1}.",

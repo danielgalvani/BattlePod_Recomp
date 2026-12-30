@@ -12,20 +12,28 @@ sealed class GamePackage : IDisposable
     static readonly uint[] crcTable = [.. Enumerable.Range(0, 256).Select(n =>
         Enumerable.Range(0, 8).Aggregate((uint)n, (c, _) => (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1))];
 
+    // Versões reconhecidas, pelo CRC32 do launcher e do jogo.
+    public const string Unsupported = "1.10 (JP)"; // Abre, mas para em "USB DONGLE ERROR 2"
+    static readonly (string Name, uint Launcher, uint Game)[] versions = [("1.00", 0xE78825AB, 0x295DDA26), (Unsupported, 0xAF25540F, 0x0B4D16DB)];
+
     readonly ZipArchive? zip;
     readonly List<Item> items;
 
     public int Count => items.Count;
     public long Size => items.Sum(item => item.Size);
-    public bool Known { get; } // Versão 1.00, a única em que a BattlePodGame.dll foi testada
+    public string? Version { get; } // null se não for reconhecida
 
     GamePackage(ZipArchive? zip, List<Item> items)
     {
         this.zip = zip;
         // O launcher por último: sem ele a instalação não conta como feita, e uma interrupção não deixa o jogo pela metade.
-        this.items = [.. items.Where(item => !own.Contains(item.Path.Split('/')[0], StringComparer.OrdinalIgnoreCase)).OrderBy(item => Same(item.Path, Launcher))];
-        Known = Crc(Launcher) == 0xE78825AB && Crc(Game) == 0x295DDA26;
+        this.items = [.. items.Where(item => Wanted(item.Path)).OrderBy(item => Same(item.Path, Launcher))];
+        uint launcher = Crc(Launcher), game = Crc(Game);
+        Version = versions.FirstOrDefault(version => version.Launcher == launcher && version.Game == game).Name;
     }
+
+    // Os scripts do fabricante mudam firewall, discos e rede do Windows. O jogo não precisa deles.
+    static bool Wanted(string path) => !own.Contains(path.Split('/')[0], StringComparer.OrdinalIgnoreCase) && !path.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase);
 
     static bool Same(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase);
 

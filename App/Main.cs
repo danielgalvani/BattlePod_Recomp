@@ -46,8 +46,11 @@ static class App
 
             var controller = new Controller(root);
             var screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds.Size;
-            var sizes = Resolution.List(screen);
-            int size = Resolution.Pick(sizes, Settings.Load(root, "Resolution"));
+            string? savedSize = Settings.Load(root, "Resolution");
+            var aspects = Resolution.Aspects(screen);
+            int aspect = Resolution.Aspect(aspects, savedSize);
+            var sizes = Resolution.List(screen, aspects[aspect]);
+            int size = Resolution.Pick(sizes, savedSize);
             int mode = Array.IndexOf(Resolution.Modes, Settings.Load(root, "Mode"));
             if (mode < 0) mode = Array.IndexOf(Resolution.Modes, "borderless"); // Padrão
             if (!args.Contains("--play")) // --play abre o jogo direto, sem o menu
@@ -59,6 +62,11 @@ static class App
                 MenuItem Item(Func<string> title, MenuKind kind, GameOption option, Action<int>? changed = null) => new(title, kind, option.Names, GameOptions.Current(root, option), changed);
                 var gpu = new MenuItem(() => Texts.Gpu, MenuKind.List, () => names, Math.Max(0, gpus.FindIndex(gpu => gpu.Preference == saved)));
                 var resolution = new MenuItem(() => Texts.Resolution, MenuKind.List, () => sizes, size);
+                var proportion = new MenuItem(() => Texts.Aspect, MenuKind.Radio, () => aspects, aspect, index =>
+                {
+                    sizes = Resolution.List(screen, aspects[index]); // A lista de resoluções acompanha a proporção
+                    resolution.Select(Resolution.Pick(sizes, savedSize));
+                });
                 var screenMode = new MenuItem(() => Texts.Screen, MenuKind.Radio, () => Texts.Modes, mode);
                 var difficulty = Item(() => Texts.Difficulty, MenuKind.List, GameOptions.Difficulty);
                 var volume = Item(() => Texts.Volume, MenuKind.Slider, GameOptions.Volume);
@@ -67,7 +75,7 @@ static class App
                 var language = Item(() => Texts.LanguageTitle, MenuKind.List, GameOptions.Language, index => Texts.Language = index);
                 var controls = new ControlsPage(root);
                 menu = StartMenu.Ask(() => { controller.Read(); return ExitControl.ReadInput(0x1B, controller.Slot); },
-                    new(() => Texts.General, language), new(() => Texts.Game, difficulty, volume, demo, freePlay), controls.Page, new(() => Texts.Graphics, gpu, resolution, screenMode));
+                    new(() => Texts.General, language), new(() => Texts.Game, difficulty, volume, demo, freePlay), controls.Page, new(() => Texts.Graphics, gpu, proportion, resolution, screenMode));
                 if (menu == null) return 0;
                 if (gpus.Count > 1)
                 {

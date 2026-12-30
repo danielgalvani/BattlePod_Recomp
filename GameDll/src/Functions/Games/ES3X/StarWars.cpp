@@ -240,6 +240,31 @@ static void __fastcall ResizeHook(char* self, unsigned width, unsigned height, u
 	ResizeOriginal(self, width, height, fullscreen, x, y);
 }
 
+// BattlePod: ultrawide. O jogo desenha duas câmeras, giradas 45 graus para cada lado, uma em cada metade da imagem.
+// No fim, um mapa junta as duas numa imagem plana (ver ExtendWarpMap em WindowedDx9.cpp).
+// Cada câmera tem 90 graus na horizontal, e a altura vem da proporção da imagem: em ultrawide faltaria em cima e embaixo.
+// Aqui a altura volta a ser a de 16:9. Em 16:9 este gancho não é instalado.
+static float ultrawideAspect;
+static float* (__fastcall* PerspectiveOriginal)(float* self, float halfX, float halfY, float scaleX, float scaleY, float nearZ, float farZ);
+
+static float* __fastcall PerspectiveHook(float* self, float halfX, float halfY, float scaleX, float scaleY, float nearZ, float farZ)
+{
+	// Só a câmera do jogador (+52FE90), em que scaleY é a proporção de meia imagem.
+	if ((uintptr_t)_ReturnAddress() == (uintptr_t)GetModuleHandleA(0) + 0x5305BE &&
+		scaleX == 1.0f && fabsf(scaleY - ultrawideAspect / 2) < 0.02f)
+		scaleY = 8.0f / 9.0f;
+	return PerspectiveOriginal(self, halfX, halfY, scaleX, scaleY, nearZ, farZ);
+}
+static void EnableUltrawide(uintptr_t imageBase)
+{
+	unsigned width, height;
+	if (!ReadSize("BATTLEPOD_RENDER", width, height) || width * 9 <= height * 16 + 16) return;
+	ultrawideAspect = (float)width / height;
+	void* perspective = (void*)(imageBase + 0x516110);
+	const bool ready = !memcmp(perspective, "\x40\x53\x48\x83\xEC\x70\xF3\x0F\x10\xAC\x24\xA8", 12) &&
+		MH_CreateHook(perspective, PerspectiveHook, (void**)&PerspectiveOriginal) == MH_OK && MH_EnableHook(perspective) == MH_OK;
+	Trace(ready ? "ultrawide ligado" : "FALHA ao preparar o ultrawide");
+}
 // BattlePod: a câmera do computador fica bloqueada, salvo com BATTLEPOD_CAMERA=1 (Camera=on no BattlePod.ini).
 // A rotina +9FC380 passa a sair sempre pelo caminho de falha do próprio jogo, antes de procurar câmeras.
 // O restante continua no lugar; sem câmera, os scripts do jogo a tratam como indisponível.
@@ -419,6 +444,7 @@ static InitFunction StarWarsEs3XFunc([]()
 	injector::MakeNOP(imageBase + 0xD82EE, 6, true);
 	BlockCamera(imageBase);
 	EnablePause(imageBase);
+	EnableUltrawide(imageBase);
 
 }, GameID::StarWarsEs3X);
 

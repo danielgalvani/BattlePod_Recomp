@@ -21,8 +21,8 @@ Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O re
 
 **Star Wars Battle Pod 1.00 (2014), Namco ES3.** É a única versão testada, com as cinco fases originais.
 
-- A tela de instalação reconhece a 1.00. Com outra versão, ela avisa que pode não funcionar, mas deixa instalar.
-- A versão 1.10, "The Force Awakens" (Namco ES3X), ainda não foi testada.
+- A tela de instalação reconhece a 1.00. Com outra versão, ela avisa, mas deixa instalar.
+- A versão 1.10 japonesa, "The Force Awakens" (Namco ES3X), **não funciona**: abre, mas para na verificação da chave USB da cabine.
 - Na versão japonesa, parte dos recursos não funciona (veja abaixo).
 
 O jogo não está incluído: use a sua própria cópia, em `.zip` ou já descompactada.
@@ -37,6 +37,7 @@ O jogo não está incluído: use a sua própria cópia, em `.zip` ou já descomp
 - **Free Play:** ligado por padrão. Desligado, o jogo pede fichas: Back no controle (pode ser trocado) ou 5 no teclado.
 - **Placa de vídeo:** escolha entre as placas do computador.
 - **Resolução:** de 1280x720 a 3840x2160, conforme o tamanho da tela.
+- **Ultrawide (experimental).** As proporções 21:9 e 32:9 mostram mais do cenário nas laterais, sem esticar nem cortar a imagem.
 - **Modo de tela:** janela, tela cheia sem borda (padrão) ou tela cheia exclusiva.
 - **Pausa:** o jogo de arcade não tem. Aqui, Esc para a imagem e o som e abre as opções Continuar e Sair. Ao trocar de programa, o jogo continua pausado.
 - **Controle** compatível com XInput, como o do Xbox. O menu permite trocar os botões e inverter a mira vertical e o acelerador.
