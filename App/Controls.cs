@@ -59,10 +59,18 @@ internal readonly record struct Controls(byte SystemButtons, byte Main, byte Vie
                    Axis(pad.RY, reverseThrottle), Axis(pad.LX), Axis(pad.LY, !reverseY), (b & use.Coin) != 0);
     }
 
-    // Keep the neutral byte stable, then rescale each side to its full range.
-    static byte Axis(int raw, bool invert = false)
+    // Eixos do HOTAS e, se faltar algum, o do controle. Os botões dos dois valem. As inversões do menu são só do controle.
+    public Controls With(HotasState hotas, int dead) => this with
     {
-        const int dead = 4096;
+        Main = (byte)(Main | (hotas.Start ? 128 : 0)), View = (byte)(View | (hotas.View ? 128 : 0)),
+        Weapons = (byte)(Weapons | (hotas.Secondary ? 1 : 0) | (hotas.Fire ? 2 : 0)), Coin = Coin || hotas.Coin,
+        Throttle = hotas.Throttle is int lever ? Axis(lever, false, dead) : Throttle,
+        X = hotas.X is int x ? Axis(x, false, dead) : X, Y = hotas.Y is int y ? Axis(y, false, dead) : Y
+    };
+
+    // Keep the neutral byte stable, then rescale each side to its full range.
+    static byte Axis(int raw, bool invert = false, int dead = 4096)
+    {
         int value = invert ? -raw : raw;
         if (Math.Abs(value) <= dead) return 128;
         double fraction = Math.Min(1, (Math.Abs(value) - dead) / (32767.0 - dead));
@@ -98,7 +106,15 @@ internal sealed class Controller
     public static bool OperatorMenu(string root) => string.Equals(Settings.Load(root, "OperatorMenu"), "on", StringComparison.OrdinalIgnoreCase);
     Controls Map(Pad pad) => Controls.Map(pad, reverseY, reverseThrottle, bindings, operatorMenu);
 
+    public Hotas? Hotas { get; set; } // Só com Controller=hotas
+
     public Controls Read()
+    {
+        var pad = ReadPad();
+        return Hotas is { } hotas ? pad.With(hotas.State, hotas.DeadZone) : pad;
+    }
+
+    Controls ReadPad()
     {
         if (Slot >= 0 && XInputGetState((uint)Slot, out var current) == 0)
             return Map(current);

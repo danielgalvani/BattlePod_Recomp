@@ -84,7 +84,13 @@ sealed class StartMenu : Form
     Rectangle Tab(int index) => new(S(40) + index * S(680) / state.Pages.Count, S(184), S(680) / state.Pages.Count, S(54));
     Rectangle Box(int item)
     {
-        if (state.Pages[state.Page].Compact) return new(S(120), S(262 + 44 * item), S(520), S(38));
+        if (state.Pages[state.Page].Compact)
+        {
+            bool header = state.Pages[state.Page].Header;
+            if (header && item == 0) return new(S(300), S(248), S(420), S(40));
+            int list = header ? 310 : 262, row = Math.Min(44, (612 - list) / (state.Items.Length - (header ? 1 : 0))); // Mais itens, linhas mais baixas
+            return new(S(120), S(list + row * (header ? item - 1 : item)), S(520), S(row - 5));
+        }
         // As chaves vêm depois dos outros itens, em linhas mais baixas, porque não têm título em cima.
         int first = Array.FindIndex(state.Items, other => other.Kind == MenuKind.Switch);
         if (first >= 0 && item >= first) return new(S(120), S(266 + 84 * first + 50 * (item - first)), S(520), S(42));
@@ -173,7 +179,7 @@ sealed class StartMenu : Form
         using var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         using var left = new StringFormat(StringFormatFlags.NoWrap)
             { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
-        using var right = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center };
+        using var right = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
         g.DrawRectangle(border, S(2), S(2), Width - S(5), Height - S(5));
         g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
         int logoWidth = S(148) * logo.Width / logo.Height;
@@ -193,10 +199,12 @@ sealed class StartMenu : Form
             g.DrawString(state.Pages[i].Title, option, current && onTabs ? Brushes.Black : current && !busy ? accent : muted, tab, center);
         }
 
+        using var tight = Theme.Font(20 * scale);
+        var rowFont = state.Pages[state.Page].Compact ? tight : option;
         void Row(Rectangle box, string text, bool marked)
         {
             g.FillRectangle(marked ? accent : panel, box);
-            g.DrawString(text, option, marked ? Brushes.Black : Brushes.White,
+            g.DrawString(text, rowFont, marked ? Brushes.Black : Brushes.White,
                 new RectangleF(box.X + S(20), box.Y, box.Width - S(70), box.Height), left);
         }
         for (int i = 0; i < state.Items.Length; i++)
@@ -204,6 +212,14 @@ sealed class StartMenu : Form
             var item = state.Items[i];
             var box = Box(i);
             bool focused = state.Focus == i && state.Open < 0 && !busy;
+            if (i == 0 && state.Pages[state.Page].Header)
+            {
+                g.DrawString(item.Title, hint, muted, new RectangleF(S(40), box.Y, box.X - S(50), box.Height), left);
+                Row(box, item.Options[item.Selected], focused);
+                if (!busy) g.DrawString(state.Open == i ? "▲" : "▼", hint, focused ? Brushes.Black : accent, new RectangleF(box.Right - S(56), box.Y, S(48), box.Height), center);
+                g.DrawLine(line, S(40), S(299), S(720), S(299)); // Separa o tipo de controle do mapeamento
+                continue;
+            }
             if (item.Kind == MenuKind.Switch)
             {
                 bool on = item.Selected == 0;
@@ -227,8 +243,10 @@ sealed class StartMenu : Form
             if (item.Kind >= MenuKind.Button)
             {
                 Row(box, item.Title, focused);
-                string value = state.Capture == i ? Texts.PressButton : item.Kind == MenuKind.Command ? "" : item.Options[item.Selected];
-                g.DrawString(value, option, focused ? Brushes.Black : busy ? muted : accent, new RectangleF(box.X, box.Y, box.Width - S(16), box.Height), right);
+                string value = state.Capture == i ? item.Prompt?.Invoke() ?? Texts.PressButton : item.Kind == MenuKind.Command ? "" : item.Options[item.Selected];
+                // Nomes de aparelho podem ser longos: o valor só ocupa o que sobra do título
+                float used = S(30) + g.MeasureString(item.Title, rowFont).Width;
+                g.DrawString(value, rowFont, focused ? Brushes.Black : busy ? muted : accent, new RectangleF(box.X + used, box.Y, box.Width - S(16) - used, box.Height), right);
                 continue;
             }
             g.DrawString(item.Title, hint, muted, new RectangleF(0, box.Y - S(34), Width, S(32)), center);
@@ -280,7 +298,7 @@ sealed class StartMenu : Form
             g.DrawString(Texts.Legal[i], small, muted, new RectangleF(0, S(826 + 22 * i), Width, S(22)), center);
         if (busy) return;
         g.DrawString("×", label, muted, close, center);
-        string keys = state.Capture >= 0 ? Texts.CaptureHint : state.Open >= 0 ? Texts.ListHint
+        string keys = state.Capture >= 0 ? state.Items[state.Capture].Kind == MenuKind.Input ? Texts.HotasHint : Texts.CaptureHint : state.Open >= 0 ? Texts.ListHint
             : onTabs ? Texts.TabsHint
             : state.Current is { Kind: MenuKind.Radio or MenuKind.Slider or MenuKind.Toggle or MenuKind.Switch } ? Texts.AdjustHint
             : Texts.ItemHint;

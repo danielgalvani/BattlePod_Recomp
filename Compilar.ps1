@@ -19,6 +19,16 @@ $cmd = @(
     ).ForEach({ "GameDll\src\$_" }) -join ' ')
     'link /nologo /DLL /OPT:REF /OPT:ICF /OUT:bin\BattlePodGame.dll /IMPLIB:bin\gamedll\BattlePodGame.lib bin\gamedll\*.obj bin\tests\BattlePodIO.lib user32.lib advapi32.lib shell32.lib gdi32.lib'
 ) -join ' && '
+# SDL3, que le o HOTAS: binario oficial, baixado uma vez e conferido.
+$sdlHash = '6CFFCF8ABEA2D0368AC7685E1E9BDF02A4F8D02BC33F623801F5898DE70C9AA1'
+if (!(Test-Path "$bin\SDL3.dll") -or !(Test-Path "$bin\SDL3-LICENSE.txt") -or (Get-FileHash "$bin\SDL3.dll").Hash -ne $sdlHash) {
+    $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+    Invoke-WebRequest 'https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22-win32-x64.zip' -OutFile "$bin\sdl3.zip" -UseBasicParsing
+    if ((Get-FileHash "$bin\sdl3.zip").Hash -ne '274A51D063F1E66DC4A529AF80E52E5F9DE382BE3F045B84F0560D76B277F417') { throw 'O arquivo do SDL3 nao confere' }
+    Expand-Archive "$bin\sdl3.zip" "$bin\sdl3" -Force
+    Copy-Item "$bin\sdl3\SDL3.dll" $bin -Force
+    Copy-Item "$bin\sdl3\LICENSE.txt" "$bin\SDL3-LICENSE.txt" -Force
+}
 $oldHome = $env:DOTNET_CLI_HOME; $oldAppData = $env:APPDATA
 Push-Location $PSScriptRoot
 try {

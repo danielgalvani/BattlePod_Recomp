@@ -86,6 +86,24 @@ Antes de usar:
 - **Deixe o L3 livre.** Se ele for escolhido para outra ação na seção **Controles**, o menu do gabinete não abre, mesmo com a opção ligada. O mesmo vale para o direcional cima/baixo e o X: escolhidos para outra ação, deixam de funcionar nesse menu.
 - **O menu do BattlePod tem prioridade.** Mude por ele a dificuldade, os volumes, o idioma e o Free Play: essas escolhas valem no lugar das feitas no menu do gabinete.
 
+## HOTAS e joysticks (experimental)
+
+O BattlePod consegue ler manche e acelerador, inclusive em modelos com dois aparelhos USB separados. **Só foi testado com aparelhos simulados, não com um HOTAS de verdade.** O controle de Xbox continua sendo o padrão e funciona como antes.
+
+1. Conecte o HOTAS e abra o menu inicial do BattlePod.
+2. Abra a seção **Controles** e mude **TIPO DE CONTROLE** de Xbox para HOTAS. A opção mostra "não encontrado" se nenhum aparelho for detectado.
+3. Escolha cada ação e siga o pedido: mova o manche ou o acelerador para o lado indicado e segure, ou aperte um botão.
+4. Inicie o jogo.
+
+- **Automático** usa o palpite do BattlePod para o seu aparelho. Se algo ficar errado, configure essa linha.
+- Para inverter um eixo, configure-o de novo e mova para o lado contrário do pedido.
+- O meio do acelerador é o neutro: para a frente acelera, para trás freia.
+- Se você escolher um botão ou eixo já usado em outra linha, as duas trocam entre si.
+- O menu inicial, a pausa e o menu do gabinete (L3) continuam precisando de teclado, mouse ou controle de Xbox. O controle de Xbox também assume qualquer eixo que o HOTAS não tenha.
+- `HotasDeadzone=3`, no `BattlePod.ini`, define a área neutra no centro, de 0 a 50 por cento.
+
+Se não funcionar, o `launcher.log` mais recente em `BattlePodStandalone\App\logs` lista os aparelhos detectados e cada eixo e botão usado, nas linhas que começam com `HOTAS:`. Envie esse arquivo ao relatar um problema.
+
 ## Privacidade: câmera do computador
 
 O jogo original liga a câmera do computador ao abrir, sem avisar. No fliperama, ela serve para recursos como a foto do jogador. Por preocupação com a privacidade, **o BattlePod deixa a câmera desativada por padrão**: o jogo não chega a acessá-la.
@@ -159,6 +177,10 @@ Os scripts em `Historico` foram guardados como registro. Eles esperam a organiza
 O `Instalar.ps1` ainda espera a organização de pastas usada no desenvolvimento, com o jogo ao lado deste repositório e a pasta `BattlePodStandalone` dentro dele. Para uma cópia nova do jogo, use a release.
 
 ## Créditos e licenças de terceiros
+
+### SDL (zlib)
+
+O [SDL 3](https://github.com/libsdl-org/SDL), de Sam Lantinga e colaboradores, lê o HOTAS e os joysticks. A `SDL3.dll` é a oficial, sem mudanças; o `Compilar.ps1` a baixa do GitHub.
 
 Este projeto só existe por causa do trabalho das equipes do TeknoParrot e do OpenParrot.
 

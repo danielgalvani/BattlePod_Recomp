@@ -1,5 +1,5 @@
 enum MenuAction { None, Start, Close }
-enum MenuKind { List, Radio, Slider, Button, Toggle, Command, Switch } // Switch: a opção 0 é ligado
+enum MenuKind { List, Radio, Slider, Button, Toggle, Command, Switch, Input } // Switch: a opção 0 é ligado. Input: comando do HOTAS
 
 // Textos lidos a cada uso: mudam junto com o idioma. "changed" avisa a cada escolha.
 sealed class MenuItem(Func<string> title, MenuKind kind, Func<IReadOnlyList<string>> options, int selected, Action<int>? changed = null)
@@ -8,7 +8,11 @@ sealed class MenuItem(Func<string> title, MenuKind kind, Func<IReadOnlyList<stri
     public MenuKind Kind => kind;
     public IReadOnlyList<string> Options => options();
     public int Selected { get; private set; } = selected;
-    public bool CanChoose => kind == MenuKind.Command || Options.Count > 1;
+    // Só em Input: o que pedir, o começo da espera e a verificação, que devolve true quando o comando chegou.
+    public Func<string>? Prompt { get; init; }
+    public Action? Begin { get; init; }
+    public Func<bool>? Listen { get; init; }
+    public bool CanChoose => kind is MenuKind.Command or MenuKind.Input || Options.Count > 1;
     public void Select(int index)
     {
         Selected = Math.Clamp(index, 0, Math.Max(0, Options.Count - 1));
@@ -19,16 +23,18 @@ sealed class MenuItem(Func<string> title, MenuKind kind, Func<IReadOnlyList<stri
 sealed class MenuPage(Func<string> title, params MenuItem[] items)
 {
     public string Title => title();
-    public MenuItem[] Items => items;
+    public MenuItem[] Items { get; set; } = items; // A seção Controles troca a lista
+    public bool Header { get; init; }              // O primeiro item é uma lista suspensa, separada dos outros por uma linha
+    public Func<int>? Revision { get; init; }      // Muda quando o texto muda sem ação no menu
     // Muitos itens: uma linha para cada, com o título dentro.
-    public bool Compact => items[0].Kind >= MenuKind.Button;
+    public bool Compact => Header || Items[0].Kind >= MenuKind.Button;
 }
 
 // Navegação do menu inicial, sem janela: seções no alto, itens da seção e o botão de iniciar, sempre presente.
 sealed class MenuState(params MenuPage[] pages)
 {
     public const int Tabs = -1;
-    const int RepeatDelay = 12, RepeatEvery = 3, CaptureTime = 200; // Em leituras de 30 ms
+    const int RepeatDelay = 12, RepeatEvery = 3, CaptureTime = 200, InputTime = 500; // Em leituras de 30 ms
 
     PromptInput previous = AllDown; // Só aceita um comando depois de vê-lo solto
     static PromptInput AllDown => new(true, true, true, true, true, true, true, true, true, true, -1);
@@ -45,7 +51,7 @@ sealed class MenuState(params MenuPage[] pages)
     public MenuItem? Current => Focus >= 0 && Focus < Play ? Items[Focus] : null;
 
     // Muda sempre que a tela precisa ser redesenhada.
-    public (int, int, int, int, int, int) View => (Page, Focus, Open, Highlight, Current?.Selected ?? 0, version);
+    public (int, int, int, int, int, int) View => (Page, Focus, Open, Highlight, Current?.Selected ?? 0, version + (pages[Page].Revision?.Invoke() ?? 0));
 
     public void Forget() => previous = AllDown;
 
@@ -56,7 +62,9 @@ sealed class MenuState(params MenuPage[] pages)
         if (Capture >= 0)
         {
             int button = PadButtons.First(now.Pressed & ~before.Pressed);
-            if (now.Escape && !before.Escape || ++waited > CaptureTime) CancelCapture();
+            var listen = Items[Capture].Listen;
+            if (now.Escape && !before.Escape || ++waited > (listen == null ? CaptureTime : InputTime)) CancelCapture();
+            else if (listen != null) { if (listen()) CancelCapture(); }
             else if (button >= 0) Assign(button);
             return MenuAction.None;
         }
@@ -99,7 +107,7 @@ sealed class MenuState(params MenuPage[] pages)
         Focus = item;
         version++;
         var target = Items[item];
-        if (target.Kind == MenuKind.Button) { Capture = item; waited = 0; }
+        if (target.Kind is MenuKind.Button or MenuKind.Input) { Capture = item; waited = 0; target.Begin?.Invoke(); }
         else target.Select(target.Kind is MenuKind.Toggle or MenuKind.Switch ? 1 - target.Selected : 0);
     }
     public void CancelCapture() { Capture = -1; version++; }

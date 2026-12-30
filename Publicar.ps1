@@ -34,12 +34,12 @@ if (!$PSBoundParameters.ContainsKey('Destino') -and (Test-Path $Destino)) { Remo
 $io = "$Destino\BattlePodStandalone\ClientIO\bin"; $core = "$Destino\BattlePodStandalone\GameDll\bin"
 $null = New-Item -ItemType Directory -Force $io, $core, "$Destino\Licencas"
 Copy-Item "$out\BattlePod.exe" $Destino -Force
-Copy-Item "$bin\BattlePodIO.dll" $io -Force
+Copy-Item "$bin\BattlePodIO.dll", "$bin\SDL3.dll" $io -Force
 Copy-Item "$bin\BattlePodGame.dll" $core -Force
 Copy-Item "$PSScriptRoot\Docs\README-release.txt" "$Destino\README.txt" -Force
 Copy-Item "$PSScriptRoot\LICENSE" "$Destino\Licencas\LICENSE.txt" -Force
 Copy-Item "$PSScriptRoot\GameDll\NOTICE.md" "$Destino\Licencas\BattlePodGame-NOTICE.md" -Force
-Copy-Item "$PSScriptRoot\GameDll\deps\MinHook-LICENSE.txt" "$Destino\Licencas" -Force
+Copy-Item "$PSScriptRoot\GameDll\deps\MinHook-LICENSE.txt", "$bin\SDL3-LICENSE.txt" "$Destino\Licencas" -Force
 $log = "$bin\autoteste-release.log"
 $test = Start-Process "$Destino\BattlePod.exe" -ArgumentList '--test' -PassThru -RedirectStandardOutput $log
 $null = $test.Handle

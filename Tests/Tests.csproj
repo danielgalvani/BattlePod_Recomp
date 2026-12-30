@@ -8,6 +8,6 @@
     <DefineConstants>BATTLEPOD_NATIVE_TEST</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Historico/JvsStandalone/Program.cs;../App/Controls.cs;../App/Settings.cs" />
+    <Compile Include="../Historico/JvsStandalone/Program.cs;../App/Controls.cs;../App/Hotas.cs;../App/Settings.cs" />
   </ItemGroup>
 </Project>

@@ -14,6 +14,7 @@ Copy-Item -LiteralPath $dll "$old\BattlePodIO.dll" -Force
 Copy-Item -LiteralPath $core "$old\BattlePodGame.dll" -Force
 try {
     Copy-Item "$bin\BattlePodGame.dll" $core -Force
+    Copy-Item "$bin\SDL3.dll" (Split-Path $dll) -Force # So e carregada com Controller=hotas
     if ($BattlePodIO) { Copy-Item "$bin\BattlePodIO.dll" $dll -Force }
     Copy-Item "$bin\BattlePod.exe" $new -Force
     $test = Start-Process $new -ArgumentList '--test' -PassThru -RedirectStandardOutput "$bin\autoteste.log"

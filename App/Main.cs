@@ -28,7 +28,7 @@ static class App
                 if (!File.Exists(file)) throw new FileNotFoundException("Arquivo não encontrado: " + file);
             var library = NativeLibrary.Load(io);
             NativeLibrary.SetDllImportResolver(typeof(App).Assembly,
-                (name, _, _) => name == "BattlePodIO.dll" ? library : IntPtr.Zero);
+                (name, _, _) => name == "BattlePodIO.dll" ? library : name == "SDL3" && NativeLibrary.TryLoad(Path.Combine(bin, "SDL3.dll"), out var sdl) ? sdl : IntPtr.Zero);
 
             Environment.SetEnvironmentVariable("PATH", bin + ";" + Environment.GetEnvironmentVariable("PATH"));
             if (args.Contains("--test")) { SelfTest.Run(io, own); return 0; }
@@ -74,7 +74,7 @@ static class App
                 var freePlay = Item(() => Texts.FreePlay, MenuKind.Switch, GameOptions.FreePlay);
                 var operatorMenu = new MenuItem(() => Texts.OperatorMenu, MenuKind.Switch, () => Texts.OnOff, Controller.OperatorMenu(root) ? 0 : 1);
                 var language = Item(() => Texts.LanguageTitle, MenuKind.List, GameOptions.Language, index => Texts.Language = index);
-                var controls = new ControlsPage(root);
+                using var controls = new ControlsPage(root); // Solta o HOTAS antes de o jogo começar a usá-lo
                 menu = StartMenu.Ask(() => { controller.Read(); return ExitControl.ReadInput(0x1B, controller.Slot); },
                     new(() => Texts.General, language), new(() => Texts.Game, difficulty, volume, demo, freePlay, operatorMenu), controls.Page, new(() => Texts.Graphics, gpu, proportion, resolution, screenMode));
                 if (menu == null) return 0;
@@ -124,6 +124,8 @@ static class App
             int exitKey = ExitControl.ReadKey(root);
             Environment.SetEnvironmentVariable("BATTLEPOD_EXIT_KEY", exitKey.ToString()); // A DLL esconde esta tecla do jogo
 
+            using var hotas = HotasSettings.Enabled(root) ? new Hotas(root, message => Write(log, message)) : null;
+            controller.Hotas = hotas;
             bool paid = Settings.Load(root, "FreePlay") == "off"; // Com Free Play, a ficha não faz nada
             using var server = new JvsServer("", jvsLog, () =>
             {
