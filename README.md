@@ -102,7 +102,28 @@ To disable it again, use `Camera=off`. If the file or setting is missing, start 
 2. Run `BattlePod.exe` and select your game archive or extracted folder. The installer leaves the original files untouched.
 3. Once installation finishes, the installer tells you that you can delete the source copy if you wish. The start menu then opens.
 
-BattlePod requires 64-bit Windows 10 or 11. Linux and SteamOS (Proton) have not been tested. The release includes .NET. The game also requires Microsoft Visual C++ 2010 SP1 (x64) and DirectX End-User Runtimes (June 2010). The installer warns you if either is missing. Check the [required game version](#required-game-version) before installing.
+BattlePod requires 64-bit Windows 10 or 11. Linux and SteamOS (Proton) have not been tested. The release includes .NET. The game also requires Microsoft Visual C++ 2010 SP1 (x64) and DirectX End-User Runtimes (June 2010). The installer warns you if either is missing. Check the [required game version](#required-game-version) before installing. If the installer fails, see [Manual installation](#manual-installation).
+
+## Manual installation
+
+If the built-in installer fails, you can copy the game files yourself. You need about 4 GB of free space.
+
+1. Extract the release archive to a folder outside Program Files. The `BattlePod` folder becomes your game folder.
+2. Extract your copy of game version 1.00 somewhere else, then open the folder that contains `Launcher`, `Binaries`, `Engine`, and `SWArcGame`.
+3. Copy everything in it into the `BattlePod` folder, except the `.ps1` files (`init.ps1` and `project.ps1`). **Never run those files:** `init.ps1` changes your firewall, disks, and BitLocker settings.
+4. Check that the game folders are next to `BattlePod.exe`:
+
+       BattlePod\
+         BattlePod.exe
+         BattlePodStandalone\
+         Binaries\
+         Engine\
+         Launcher\
+         SWArcGame\
+         ...
+
+5. Install Microsoft Visual C++ 2010 SP1 (x64) and DirectX End-User Runtimes (June 2010) if you don't have them. BattlePod does not warn you about missing components when you install manually.
+6. Run `BattlePod.exe`. It should open the start menu. If the install screen appears instead, the game folders are not next to `BattlePod.exe`.
 
 ## Repository layout
 
