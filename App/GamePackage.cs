@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 
 // Arquivos do jogo em um zip ou em uma pasta, prontos para copiar para a pasta do BattlePod.exe.
 sealed class GamePackage : IDisposable
@@ -87,11 +88,20 @@ sealed class GamePackage : IDisposable
             .Select(file => new Item(Path.GetRelativePath(root, file.FullName).Replace('\\', '/'), file.Length, file.OpenRead, null))]);
     }
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool GetDiskFreeSpaceExW(string folder, out long available, IntPtr total, IntPtr free);
+
+    // Mede a pasta, não a letra da unidade: no Wine/Proton, Z: é a raiz do Linux, e a pasta costuma estar em outra partição.
+    // null se não der para medir; nesse caso, a cópia segue e o próprio sistema avisa se faltar espaço.
+    public static long? FreeSpace(string folder) =>
+        GetDiskFreeSpaceExW(Path.TrimEndingDirectorySeparator(folder) + "\\", out long available, IntPtr.Zero, IntPtr.Zero) ? available : null;
+
     // Se falhar ou for cancelada, apaga só o que ela mesma criou.
     public void CopyTo(string target, Action<long> progress, CancellationToken cancel)
     {
         target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
-        if (new DriveInfo(target).AvailableFreeSpace is long free && free < Size + (100L << 20))
+        if (FreeSpace(target) is long free && free < Size + (100L << 20))
             throw new IOException(Texts.NoSpace(Size, free));
         var files = new List<string>();
         var folders = new List<string>();

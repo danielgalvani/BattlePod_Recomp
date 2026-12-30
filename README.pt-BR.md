@@ -102,7 +102,7 @@ Para desativar de novo, use `Camera=off`. Se o arquivo ou a linha ainda não exi
 2. Abra o `BattlePod.exe` e escolha a sua cópia do jogo: o `.zip` ou a pasta já descompactada. O original não é alterado.
 3. Ao terminar, a tela avisa que a origem pode ser excluída, se você quiser, e abre o menu.
 
-Requer Windows 10 ou 11 de 64 bits. O .NET já vai embutido. O jogo também precisa do Visual C++ 2010 SP1 (x64) e do DirectX End-User Runtimes (June 2010), da Microsoft; a tela avisa se faltarem. Veja também a [versão necessária do jogo](#versão-necessária-do-jogo).
+Requer Windows 10 ou 11 de 64 bits. Linux e SteamOS (Proton) não foram testados. O .NET já vai embutido. O jogo também precisa do Visual C++ 2010 SP1 (x64) e do DirectX End-User Runtimes (June 2010), da Microsoft; a tela avisa se faltarem. Veja também a [versão necessária do jogo](#versão-necessária-do-jogo).
 
 ## Pastas
 
