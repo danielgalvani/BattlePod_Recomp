@@ -138,10 +138,10 @@ sealed class InstallWindow : Form
             var found = await Task.Run(() =>
             {
                 using var package = GamePackage.Open(source, root);
-                return package == null ? default((int Count, long Size, bool Known)?) : (package.Count, package.Size, package.Known);
+                return package == null ? default((int Count, long Size, string? Version)?) : (package.Count, package.Size, package.Version);
             });
             if (number != checks) return; // O caminho mudou enquanto isso
-            if (found is var (count, size, known)) Say(() => Texts.Found(known, count, size)); else Say(() => Texts.NotFound, error: true);
+            if (found is var (count, size, version)) Say(() => Texts.Found(version, count, size)); else Say(() => Texts.NotFound, error: true);
             install.Enabled = found != null;
             if (found != null) { path.Select(path.TextLength, 0); install.Focus(); } // Mostra o fim do caminho, com o nome do arquivo
         }

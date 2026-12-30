@@ -339,6 +339,7 @@ BOOL(WINAPI* g_origCreateProcessW)(LPCWSTR lpApplicationName,
 	LPPROCESS_INFORMATION lpProcessInformation);
 
 char nonWideDll[256];
+void Trace(const char* text);
 char currentDir[256];
 
 BOOL WINAPI CreateProcessWHook(
@@ -354,6 +355,13 @@ BOOL WINAPI CreateProcessWHook(
 	LPPROCESS_INFORMATION lpProcessInformation
 )
 {
+	// BattlePod: só o jogo pode ser aberto pelo launcher; os scripts do fabricante mudam o Windows.
+	if (!lpCommandLine || !wcsstr(lpCommandLine, L"SWArcGame-Win64-Shipping"))
+	{
+		Trace("programa recusado: o launcher so pode abrir o jogo");
+		SetLastError(ERROR_ACCESS_DENIED);
+		return FALSE;
+	}
 	memset(nonWideDll, 0, 256);
 	memset(currentDir, 0, 256);
 	GetCurrentDirectoryA(256, currentDir);

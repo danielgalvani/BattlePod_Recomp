@@ -122,6 +122,23 @@ static void RenameLauncher()
 	if (!ready) Trace("FALHA ao trocar o titulo do launcher");
 }
 
+// O launcher de fliperama pode reiniciar o Windows e, na versão japonesa, mudar o IP por PowerShell
+// (recusado em CreateProcessWHook). Num computador comum, nada disso pode acontecer.
+static BOOL WINAPI ExitWindowsHook(UINT flags, DWORD)
+{
+	char text[64];
+	sprintf_s(text, "reinicio do Windows recusado (%X)", flags);
+	Trace(text);
+	return TRUE;
+}
+
+static void ProtectWindows()
+{
+	MH_Initialize();
+	if (MH_CreateHookApi(L"user32.dll", "ExitWindowsEx", ExitWindowsHook, NULL) != MH_OK || MH_EnableHook(MH_ALL_HOOKS) != MH_OK)
+		Trace("FALHA ao proteger o Windows");
+}
+
 static void Main_DoInit()
 {
 	RunMain();
@@ -160,6 +177,7 @@ static void RunMain()
 	initialized = true;
 	GameDetect::DetectCurrentGame();
 	if (GameDetect::currentGame == GameID::Global) return; // Não altera outros programas
+	ProtectWindows();
 	InitFunction::RunFunctions(GameID::Global);
 	InitFunction::RunFunctions(GameDetect::currentGame);
 	FilterExitKey();

@@ -22,7 +22,7 @@ BattlePod runs the Star Wars Battle Pod arcade game on Windows without TeknoParr
 **Star Wars Battle Pod 1.00 (2014), Namco ES3** is the only version tested. It includes the five original stages.
 
 - The installer recognizes version 1.00. For other versions, it displays a compatibility warning and lets you proceed.
-- Version 1.10, “The Force Awakens” (Namco ES3X), is untested.
+- The Japanese version 1.10, “The Force Awakens” (Namco ES3X), **does not work**: it opens but stops at the cabinet’s USB dongle check.
 - The Japanese version has [feature limitations](#features).
 
 The game is not included. Supply your own copy as a `.zip` archive or an extracted game folder.

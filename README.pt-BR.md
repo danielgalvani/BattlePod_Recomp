@@ -21,8 +21,8 @@ Executa o jogo de arcade Star Wars Battle Pod no Windows sem o TeknoParrot. O re
 
 **Star Wars Battle Pod 1.00 (2014), Namco ES3.** É a única versão testada, com as cinco fases originais.
 
-- A tela de instalação reconhece a 1.00. Com outra versão, ela avisa que pode não funcionar, mas deixa instalar.
-- A versão 1.10, "The Force Awakens" (Namco ES3X), ainda não foi testada.
+- A tela de instalação reconhece a 1.00. Com outra versão, ela avisa, mas deixa instalar.
+- A versão 1.10 japonesa, "The Force Awakens" (Namco ES3X), **não funciona**: abre, mas para na verificação da chave USB da cabine.
 - Na versão japonesa, parte dos recursos não funciona (veja abaixo).
 
 O jogo não está incluído: use a sua própria cópia, em `.zip` ou já descompactada.

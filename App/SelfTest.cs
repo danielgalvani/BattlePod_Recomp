@@ -187,7 +187,7 @@ static class SelfTest
         try
         {
             string[] game = ["Launcher/RSLauncher.exe", "Launcher/Data/a.txt", "Binaries/Win64/SWArcGame-Win64-Shipping.exe", "init.txt", "vazio.bin"];
-            string[] ours = ["BattlePod.exe", "BattlePod.ini", "BattlePodStandalone/x.dll"];
+            string[] ours = ["init.ps1", "Launcher/setip.ps1", "BattlePod.exe", "BattlePod.ini", "BattlePodStandalone/x.dll"];
             string Zip(string name, IEnumerable<string> files)
             {
                 string path = Path.Combine(folder, name);
@@ -211,7 +211,7 @@ static class SelfTest
                 using var package = GamePackage.Open(source, target) ?? throw new InvalidDataException("Instalação: jogo não encontrado");
                 long done = 0;
                 package.CopyTo(target, bytes => done = bytes, cancel);
-                Check(done == package.Size && package.Count == game.Length && !package.Known, "progresso");
+                Check(done == package.Size && package.Count == game.Length && package.Version == null, "progresso");
             }
             void Fails<T>(string name, string source, string target, CancellationToken cancel = default) where T : Exception
             {
@@ -256,7 +256,7 @@ static class SelfTest
                     void Picture(int number, string source, Func<string> status, bool error = false, double progress = -1, string[]? missing = null) =>
                         InstallWindow.Save(Path.Combine(images, $"instalar-{GameOptions.Language.Values[i]}-{number}.png"), @"C:\Jogos\BattlePod", source, status, error, progress, missing);
                     Picture(1, "", () => "", missing: ["Visual C++ 2010 SP1 x64", "DirectX End-User Runtimes (June 2010)"]);
-                    Picture(2, @"D:\Downloads\jogo.zip", () => Texts.Found(false, 589, 4112000000));
+                    Picture(2, @"D:\Downloads\jogo.zip", () => Texts.Found(GamePackage.Unsupported, 589, 4112000000));
                     Picture(3, @"D:\Downloads\jogo.zip", () => Texts.Copying(42), progress: 0.42);
                     InstallWindow.Save(Path.Combine(images, $"instalar-{GameOptions.Language.Values[i]}-5.png"), @"C:\Jogos\BattlePod", @"D:\Downloads\jogo.zip", () => "", finished: true);
                     Picture(4, @"D:\Downloads", () => Texts.NotFound, error: true);
