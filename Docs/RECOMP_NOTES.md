@@ -9,6 +9,7 @@
 - **Release 0.9.0:** publicada pelo usuário em 26/12/2026 (tag `v0.9.0`, commit `c0bd352`). O repositório é privado: só quem tem acesso a ele baixa.
 - **Release 0.9.1:** publicada em 30/12/2026 como pré-lançamento (tag `v0.9.1`, commit `adf2657`), com o aviso de que o ultrawide não foi testado em um monitor ultrawide real.
 - **Release 0.9.1.1:** publicada em 30/12/2026 como pré-lançamento e adendo da 0.9.1 (tag `v0.9.1.1`, commit `5907465`). Traz a opção para ligar ou desligar o menu do gabinete (L3). Ver "Menu do gabinete".
+- **Na branch `espaco-instalacao` (0.9.1.2):** correção do espaço livre na instalação. Uma pessoa relatou falta de espaço numa Steam Machine; não há contato com ela nem aparelho para testar. Causa provável: `DriveInfo` media a raiz da unidade, e no Proton `Z:` é a raiz do Linux, uma partição pequena. Agora `GamePackage.FreeSpace` mede a pasta (`GetDiskFreeSpaceExW`) e, se não conseguir, não bloqueia. O jogo em si nunca foi testado no Linux.
 - **Escolhas do menu:** ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows. `Camera` está no mesmo arquivo, sem item no menu.
 - **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos podia ir direto na `main`; desde 26/12/2026, o GitHub recusa push direto nela e exige PR para tudo.
 - **Versão japonesa do jogo:** resolução, opções do jogo, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.

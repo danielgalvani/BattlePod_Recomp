@@ -102,7 +102,7 @@ To disable it again, use `Camera=off`. If the file or setting is missing, start 
 2. Run `BattlePod.exe` and select your game archive or extracted folder. The installer leaves the original files untouched.
 3. Once installation finishes, the installer tells you that you can delete the source copy if you wish. The start menu then opens.
 
-BattlePod requires 64-bit Windows 10 or 11. The release includes .NET. The game also requires Microsoft Visual C++ 2010 SP1 (x64) and DirectX End-User Runtimes (June 2010). The installer warns you if either is missing. Check the [required game version](#required-game-version) before installing.
+BattlePod requires 64-bit Windows 10 or 11. Linux and SteamOS (Proton) have not been tested. The release includes .NET. The game also requires Microsoft Visual C++ 2010 SP1 (x64) and DirectX End-User Runtimes (June 2010). The installer warns you if either is missing. Check the [required game version](#required-game-version) before installing.
 
 ## Repository layout
 

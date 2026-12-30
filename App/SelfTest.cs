@@ -239,6 +239,8 @@ static class SelfTest
             void Complete(string name, string target) => Check(Files(target).SequenceEqual(expected) && File.ReadAllText(Path.Combine(target, "BattlePod.exe")) == "nosso" &&
                 File.ReadAllText(Path.Combine(target, "Launcher", "Data", "a.txt")) == "conteudo de a.txt", name);
 
+            Check(GamePackage.FreeSpace(folder) is long free && Math.Abs(free - new DriveInfo(folder).AvailableFreeSpace) < 1L << 30, "espaço livre da pasta");
+            Check(GamePackage.FreeSpace(Path.Combine(folder, "nao existe")) == null, "espaço livre sem pasta");
             string direct = Target("direto"), nested = Target("dentro"), copy = Target("pasta");
             Copy(Zip("direto.zip", game.Concat(ours)), direct);
             Complete("zip", direct);
