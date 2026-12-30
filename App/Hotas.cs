@@ -160,8 +160,15 @@ sealed class HotasReader : IDisposable
                 log($"HOTAS: ignorado: {name}{(type == Sdl.Gamepad && !named ? " (controle comum)" : ", " + Sdl.Error)}");
                 continue;
             }
-            int axes = Math.Max(0, Sdl.SDL_GetNumJoystickAxes(handle));
-            devices.Add(new(id, handle, name, type, axes, Math.Max(0, Sdl.SDL_GetNumJoystickButtons(handle)), Math.Max(0, Sdl.SDL_GetNumJoystickHats(handle)),
+            int axes = Math.Max(0, Sdl.SDL_GetNumJoystickAxes(handle)), buttons = Math.Max(0, Sdl.SDL_GetNumJoystickButtons(handle)), hats = Math.Max(0, Sdl.SDL_GetNumJoystickHats(handle));
+            if (axes + buttons + hats == 0) // Canal interno do fabricante: alguns controles de Xbox têm
+            {
+                Sdl.SDL_CloseJoystick(handle);
+                ignored.Add(id);
+                log($"HOTAS: ignorado: {name} (sem eixos nem botões)");
+                continue;
+            }
+            devices.Add(new(id, handle, name, type, axes, buttons, hats,
                 [.. Enumerable.Range(0, axes).Select(axis => Sdl.SDL_GetJoystickAxis(handle, axis))]));
             log($"HOTAS: conectado: {name}, {devices[^1].Axes} eixos, {devices[^1].Buttons} botões, {devices[^1].Hats} direcionais");
         }
