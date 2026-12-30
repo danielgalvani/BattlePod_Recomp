@@ -8,8 +8,8 @@ static class Theme
     public static readonly Color Panel = Color.FromArgb(44, 49, 62);
     public static readonly Color Muted = Color.FromArgb(176, 182, 196);
 
-    // Versão do programa, no canto de cima das janelas. O número fica em App.csproj.
-    public static readonly string Version = "v" + typeof(Theme).Assembly.GetName().Version!.ToString(3);
+    // Versão do programa, no canto de cima das janelas. O número fica em App.csproj; o quarto só aparece se não for zero.
+    public static readonly string Version = "v" + (typeof(Theme).Assembly.GetName().Version is { Revision: > 0 } full ? full.ToString() : typeof(Theme).Assembly.GetName().Version!.ToString(3));
 
     public static void DrawVersion(System.Drawing.Graphics g, float scale)
     {

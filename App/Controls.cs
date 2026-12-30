@@ -44,7 +44,7 @@ internal readonly record struct Bindings(int Fire, int Secondary, int View, int 
 internal readonly record struct Controls(byte SystemButtons, byte Main, byte View, byte Weapons,
                                          byte Throttle, byte X, byte Y, bool Coin = false)
 {
-    public static Controls Map(Pad pad, bool reverseY, bool reverseThrottle, Bindings? bindings = null)
+    public static Controls Map(Pad pad, bool reverseY, bool reverseThrottle, Bindings? bindings = null, bool operatorMenu = true)
     {
         int b = PadButtons.Pressed(pad);
         var use = bindings ?? Bindings.Standard;
@@ -54,7 +54,7 @@ internal readonly record struct Controls(byte SystemButtons, byte Main, byte Vie
                  | ((free & 1) != 0 ? 32 : 0) | ((free & 2) != 0 ? 16 : 0)
                  | ((free & 0x4000) != 0 ? 2 : 0);
         int weapons = ((b & use.Secondary) != 0 ? 1 : 0) | ((b & use.Fire) != 0 ? 2 : 0);
-        return new((byte)((free & 0x40) != 0 ? 128 : 0), (byte)main,
+        return new((byte)(operatorMenu && (free & 0x40) != 0 ? 128 : 0), (byte)main,
                    (byte)((b & use.View) != 0 ? 128 : 0), (byte)weapons,
                    Axis(pad.RY, reverseThrottle), Axis(pad.LX), Axis(pad.LY, !reverseY), (b & use.Coin) != 0);
     }
@@ -78,7 +78,7 @@ internal sealed class Controller
     [DllImport("xinput1_4.dll", ExactSpelling = true)]
     static extern uint XInputGetState(uint index, out Pad pad);
 
-    bool reverseY, reverseThrottle;
+    bool reverseY, reverseThrottle, operatorMenu;
     Bindings bindings;
     long retryAt;
     public int Slot { get; private set; } = -1;
@@ -90,14 +90,18 @@ internal sealed class Controller
         reverseY = ReverseY(root);
         reverseThrottle = ReverseThrottle(root);
         bindings = Bindings.Load(root);
+        operatorMenu = OperatorMenu(root);
     }
     public static bool ReverseY(string root) => Settings.Load(root, "ReverseY") != "off";
     public static bool ReverseThrottle(string root) => Settings.Load(root, "ReverseThrottle") == "on";
+    // Desligado por padrão: L3 abre o menu do gabinete, e sair dele reinicia o jogo.
+    public static bool OperatorMenu(string root) => string.Equals(Settings.Load(root, "OperatorMenu"), "on", StringComparison.OrdinalIgnoreCase);
+    Controls Map(Pad pad) => Controls.Map(pad, reverseY, reverseThrottle, bindings, operatorMenu);
 
     public Controls Read()
     {
         if (Slot >= 0 && XInputGetState((uint)Slot, out var current) == 0)
-            return Controls.Map(current, reverseY, reverseThrottle, bindings);
+            return Map(current);
         Slot = -1;
         if (Environment.TickCount64 >= retryAt)
         {
@@ -106,9 +110,9 @@ internal sealed class Controller
                 if (XInputGetState(i, out var pad) == 0)
                 {
                     Slot = (int)i;
-                    return Controls.Map(pad, reverseY, reverseThrottle, bindings);
+                    return Map(pad);
                 }
         }
-        return Controls.Map(default, reverseY, reverseThrottle, bindings);
+        return Map(default);
     }
 }

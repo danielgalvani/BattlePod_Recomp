@@ -1,13 +1,14 @@
 # Star Wars Battle Pod — notas de continuidade
 
-## Estado atual (26/12/2026)
+## Estado atual (30/12/2026)
 
 - **Como jogar:** `BattlePod.exe`, na pasta do jogo. Não usa o TeknoParrot nem nada do D:.
 - **Código:** `<Projetos>\BattlePod_Recomp`. Compilar, testar e instalar com `Instalar.ps1`.
-- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 11):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas, fim do uso do `teknoparrot.ini`, troca de botões e inversões pelo menu, ícone, logotipo, aviso de marcas, tela de instalação do jogo e release (`Publicar.ps1`), versão do programa no menu.
+- **Pronto e confirmado pelo usuário, tudo na `main` (PRs 1 a 11 e 13):** launcher e DLL próprios, menu inicial, escolha da placa de vídeo e da resolução, três modos de tela, câmera desativada por padrão, pausa com Esc, menu em seções e traduzido, dificuldade, volumes, idioma, Free Play com fichas, fim do uso do `teknoparrot.ini`, troca de botões e inversões pelo menu, ícone, logotipo, aviso de marcas, tela de instalação do jogo e release (`Publicar.ps1`), versão do programa no menu, proteções do Windows, scripts do fabricante fora da instalação, aviso sobre a 1.10 e resoluções ultrawide.
 - **Versão do jogo:** 1.00 (2014), com as 5 fases originais. Ver "Versão do jogo e montagem do zero".
 - **Release 0.9.0:** publicada pelo usuário em 26/12/2026 (tag `v0.9.0`, commit `c0bd352`). O repositório é privado: só quem tem acesso a ele baixa.
-- **Na branch `protecoes-windows`:** proteções do Windows, scripts do fabricante fora da instalação, aviso sobre a 1.10 e resoluções ultrawide. Em 29/12/2026, a 1.00 abriu com essa DLL, chegou à demonstração em 1920x1080 na janela e fechou com código 0. Pausa e controles não foram exercitados nesse teste; depois, o usuário jogou e aprovou.
+- **Release 0.9.1:** publicada em 30/12/2026 como pré-lançamento (tag `v0.9.1`, commit `adf2657`), com o aviso de que o ultrawide não foi testado em um monitor ultrawide real.
+- **Na branch `menu-gabinete`:** opção para ligar ou desligar o menu do gabinete (L3). Ver "Menu do gabinete".
 - **Escolhas do menu:** ficam em `BattlePod.ini`, ao lado do `BattlePod.exe`; a placa de vídeo, nas preferências do Windows. `Camera` está no mesmo arquivo, sem item no menu.
 - **Fluxo de trabalho, definido pelo usuário:** mudança no código vai em branch nova a partir da `main`, e ele faz o PR e o merge. Mudança só em documentos podia ir direto na `main`; desde 26/12/2026, o GitHub recusa push direto nela e exige PR para tudo.
 - **Versão japonesa do jogo:** resolução, opções do jogo, bloqueio da câmera e pausa não funcionam nela, porque os endereços são outros.
@@ -153,6 +154,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Seção do menu feita em 26/12/2026 (`App\ControlsPage.cs`; botões e leitura em `App\Controls.cs`). Troca os botões de atirar, arma secundária, mudar visão, iniciar e ficha, inverte a mira vertical e o acelerador e restaura o padrão.
 - No `BattlePod.ini`: `ButtonFire`, `ButtonSecondary`, `ButtonView`, `ButtonStart`, `ButtonCoin` (nomes em `PadButtons.Names`), `ReverseY` (padrão `on`, como no antigo `teknoparrot.ini`) e `ReverseThrottle` (padrão `off`). Nome desconhecido vale o padrão.
 - **Botão já usado por outra ação da lista:** as duas trocam entre si. **Botões do operador** (L3 teste, R3 serviço, direcional cima/baixo, X) são fixos e perdem a função se escolhidos para uma ação.
+- **Menu do gabinete (30/12/2026).** Segurar L3 durante o jogo abre o menu de operador do fliperama. O usuário relatou que abri-lo sem querer reinicia o jogo e o tira do modo sem borda. A seção Jogo do menu tem a opção `OperatorMenu` (`on` ou `off` no `BattlePod.ini`), desligada por padrão. Ela e o Free Play aparecem como chave (`MenuKind.Switch`). O `Controls.Map` deixa de enviar o botão de teste quando ela está desligada. R3, direcional e X continuam como antes.
 - Na espera pelo novo botão, Esc no teclado cancela, e ela desiste sozinha após cerca de 6 s. A navegação do menu não muda: A confirma, B volta.
 - O autoteste cobre troca, cancelamento, gravação e restauração. No jogo real, uma mudança feita pelo menu foi gravada e usada. O usuário testou e confirmou.
 
@@ -203,7 +205,7 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - **Para publicar uma versão nova:** 1) mudar `Version` no `App.csproj`, em branch, e fazer o merge; 2) rodar o `Publicar.ps1` em um clone novo da `main`, para o zip ter exatamente o que está no GitHub; 3) criar a release com a tag `v<versão>` e anexar o zip. O usuário publica pela página do GitHub.
 - **Scripts do fabricante (`.ps1`):** a instalação não os copia mais. Não executar: o `init.ps1` altera firewall, discos e BitLocker; o `setip.ps1`, da 1.10, muda o IP do computador.
 - **Proteções do Windows na GameDll:** o launcher só pode abrir o jogo (`CreateProcessWHook`) e não consegue reiniciar o computador (`ExitWindowsHook`).
-- **Versão do programa:** só em `App\App.csproj` (`Version`); mudar a cada release. A próxima é a 0.9.1. Começou em 0.9.0, para não ser confundida com a versão 1.00 do jogo e deixar a 1.0 para a publicação.
+- **Versão do programa:** só em `App\App.csproj` (`Version`); mudar a cada release. A última publicada é a 0.9.1; a branch `menu-gabinete` já está como 0.9.1.1, número escolhido pelo usuário. O quarto número só aparece no menu se não for zero. Começou em 0.9.0, para não ser confundida com a versão 1.00 do jogo e deixar a 1.0 para a publicação.
 - **Privacidade:** os dados de depuração do `BattlePod.exe` levavam o caminho das pastas de quem compilou, com o nome do usuário do Windows. Corrigido com `PathMap` e `EnableSourceLink` no `App.csproj`, antes da primeira release. Eles vão compactados: uma busca simples no arquivo não os mostra. O `Publicar.ps1` os abre e para com erro se achar o caminho do repositório ou a pasta do usuário.
 - **Fora da release:** o jogo exige Visual C++ 2010 SP1 x64 e DirectX de junho de 2010. A tela avisa se faltarem. A `BattlePodIO.dll` passou a ser compilada com `/MT`, para não exigir o Visual C++ 2015 ou mais novo.
 - **Testado em 26/12/2026** com o zip da 1.00: cancelamento no meio removeu tudo; instalação em 22 a 38 s, 589 arquivos idênticos; menu aberto com o foco. A partir do zip da release, em português e com uma pasta real como origem: 17 s, arquivos idênticos, origem intacta. Não testado em computador sem os componentes.
@@ -213,13 +215,13 @@ O usuário quer poder mudar a resolução. Ainda não implementado nem testado; 
 - Desde 26/12/2026 o projeto fica em `<Projetos>\BattlePod_Recomp`, clone de https://github.com/danielgalvani/BattlePod_Recomp (privado). Substitui a pasta `BattlePod`. O histórico foi recomeçado para não levar caminhos pessoais; nestas notas, `<Projetos>` é a pasta que contém este clone e a do jogo.
 - Decidido pelo usuário: GPL-3.0 para tudo; GameDll no repositório; commits com o perfil dele, pelo e-mail noreply do GitHub; "sem fins lucrativos" confirmado. O primeiro commit ficou com o autor genérico "BattlePod".
 - Antes de tornar público: revisar o que a GameDll traz do OpenParrot e trocar o ícone e a imagem do menu, que são o logotipo oficial, por arte própria.
-- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa), 5 (seções do menu e opções do jogo), 6 (controles, ícone, logotipo e aviso de marcas), 7 (instalação do jogo e release), 8 (versão no menu), 9 (caminhos pessoais fora do executável), 10 e 11 (documentação do usuário; README em inglês e em português). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
+- PRs já na `main`: 1 (resolução e Borderless), 2 (Full screen exclusivo), 3 (câmera), 4 (pausa), 5 (seções do menu e opções do jogo), 6 (controles, ícone, logotipo e aviso de marcas), 7 (instalação do jogo e release), 8 (versão no menu), 9 (caminhos pessoais fora do executável), 10 e 11 (documentação do usuário; README em inglês e em português), 13 (proteções do Windows e ultrawide; versão 0.9.1). A placa de vídeo entrou direto na `main`, antes de o fluxo com branch ser combinado.
 
 ### Ideias em aberto
 
 Nenhuma foi iniciada.
 
-- **Ultrawide (feito em 30/12/2026, na branch `protecoes-windows`; ninguém testou ainda num monitor ultrawide).** O menu tem a proporção (16:9, 21:9 ou 32:9), e a lista de resoluções mostra só as dela que cabem na tela. 21:9: 2560x1080, 3440x1440, 3840x1600 e 5120x2160. 32:9: 2560x720, 3840x1080 e 5120x1440. No `BattlePod.ini` só a resolução é salva; a proporção sai dela.
+- **Ultrawide (feito em 30/12/2026, no PR 13; ninguém testou ainda num monitor ultrawide).** O menu tem a proporção (16:9, 21:9 ou 32:9), e a lista de resoluções mostra só as dela que cabem na tela. 21:9: 2560x1080, 3440x1440, 3840x1600 e 5120x2160. 32:9: 2560x720, 3840x1080 e 5120x1440. No `BattlePod.ini` só a resolução é salva; a proporção sai dela.
   - **Como o jogo desenha:** duas câmeras giradas 45 graus para cada lado, com 90 graus cada, uma em cada metade da imagem (herança do domo). No fim, uma passada usa um mapa (textura de 1920x1080, posição em B + G/256 e R + A/256) para juntar as duas numa imagem plana. Em 16:9 ele mostra só 60 dos 90 graus de cada lado. Placar, mira, legendas, telas cheias e vídeos são painéis 3D vistos pelas mesmas câmeras.
   - **Solução:** `PerspectiveHook` (`StarWars.cpp`, +516110, retorno +5305BE) devolve às câmeras a altura de 16:9; `ExtendWarpMap` (`WindowedDx9.cpp`) estende o mapa para os lados e mantém o miolo 16:9. As faixas pretas seguem a proporção escolhida. Em 16:9 nada disso é ligado.
   - **Testado com botões automáticos:** 2560x1080 em janela até o começo da fase da Estrela da Morte; até o título em Borderless, Full screen e 3840x1080. O 16:9 continuou igual.

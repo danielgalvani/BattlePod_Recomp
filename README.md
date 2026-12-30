@@ -35,6 +35,7 @@ The game is not included. Supply your own copy as a `.zip` archive or an extract
 - **Difficulty.** Five settings, from “No death” to “Very hard,” determine how much damage your ship can take.
 - **Volume.** Adjust gameplay and demo volume separately.
 - **Free Play.** Enabled by default. When disabled, press Back on the controller or 5 on the keyboard to insert a coin. You can remap the controller button.
+- **In-game menu (L3).** Disabled by default because opening it by accident restarts the game. [How it works](#in-game-menu-l3).
 - **Graphics card.** Choose which GPU to use.
 - **Resolution.** Choose from 1280×720 to 3840×2160, depending on your display.
 - **Ultrawide (experimental).** Choose the 21:9 or 32:9 aspect ratio to show more of the scene on both sides instead of stretching or cropping it.
@@ -66,9 +67,24 @@ BattlePod saves menu settings in `BattlePod.ini` next to `BattlePod.exe`. It no 
 | Start | Start | Remappable |
 | Insert coin when Free Play is off | Back or keyboard 5 | Controller button only |
 | Pause | Esc on the keyboard | Only in `BattlePod.ini` |
-| Operator menu (test, service, navigation, confirm) | L3, R3, D-pad up/down, X | Fixed |
+| In-game menu (hold to open, service, navigation, confirm) | L3, R3, D-pad up/down, X | Fixed; L3 works only when the option is enabled under Game |
 
-Assigning an operator menu button to another action disables its original function. Gameplay requires a controller.
+Assigning an in-game menu button to another action disables its original function. Gameplay requires a controller.
+
+## In-game menu (L3)
+
+The original arcade game has an operator menu for changing cabinet settings. To open it:
+
+1. In the BattlePod start menu, open **Game** and turn on **IN-GAME MENU (L3)**. It is off by default.
+2. Start the game, then press and hold L3 (click the left stick).
+3. Use D-pad up/down to move and X to confirm.
+
+Before you use it:
+
+- **It interrupts your game.** Opening this menu restarts the game and can take it out of borderless full screen. Turn the option off again when you are done to avoid opening it by accident.
+- **L3 cannot be remapped yet.** The other buttons used in this menu are also fixed.
+- **Keep L3 free.** If you assign L3 to another action under **Controls**, the in-game menu will not open, even when the option is on. The same applies to D-pad up/down and X: if you assign them to another action, they stop working in this menu.
+- **The BattlePod menu takes priority.** Set difficulty, volume, language, and Free Play there; those choices override the ones in the in-game menu.
 
 ## Camera privacy
 

@@ -58,7 +58,8 @@ static class SelfTest
             new(() => Texts.General, new MenuItem(() => Texts.LanguageTitle, MenuKind.List, GameOptions.Language.Names, Texts.Language, index => Texts.Language = index)),
             new(() => Texts.Game, new MenuItem(() => Texts.Difficulty, MenuKind.List, GameOptions.Difficulty.Names, 1), new MenuItem(() => Texts.Volume, MenuKind.Slider, GameOptions.Volume.Names, 10),
                 new MenuItem(() => Texts.DemoVolume, MenuKind.Slider, GameOptions.DemoVolume.Names, 4),
-                new MenuItem(() => Texts.FreePlay, MenuKind.Radio, GameOptions.FreePlay.Names, 0)),
+                new MenuItem(() => Texts.FreePlay, MenuKind.Switch, GameOptions.FreePlay.Names, 0),
+                new MenuItem(() => Texts.OperatorMenu, MenuKind.Switch, () => Texts.OnOff, 1)),
             new ControlsPage(images).Page,
             new(() => Texts.Graphics, new MenuItem(() => Texts.Gpu, MenuKind.List, () => gpus, 0), new MenuItem(() => Texts.Aspect, MenuKind.Radio, () => Resolution.Aspects(new(2560, 1600)), 0), new MenuItem(() => Texts.Resolution, MenuKind.List, () => Resolution.List(new(2560, 1600), "16:9"), 2),
                 new MenuItem(() => Texts.Screen, MenuKind.Radio, () => Texts.Modes, 1))];
@@ -73,6 +74,7 @@ static class SelfTest
         Picture("menu-iniciando.png", both, busy: true);
         Picture("menu-jogo.png", both, state => { state.ShowPage(1); state.Set(1, 10); });
         Picture("menu-dificuldade.png", both, state => { state.ShowPage(1); state.OpenList(0); });
+        Picture("menu-chaves.png", both, state => { state.ShowPage(1); state.Activate(3); state.Activate(4); });
         Picture("menu-geral.png", both, state => { state.ShowPage(1); state.Set(0, 1); state.ShowPage(0); });
         ExitPrompt.Save(Path.Combine(images, "prompt-sair.png"), true);
         for (int i = 0; i < Texts.Languages.Length; i++)
@@ -112,6 +114,14 @@ static class SelfTest
             string found = string.Join(" ", state.Pages.SelectMany(page => page.Items).Select(item => item.Selected));
             if (last != action || found != values) throw new InvalidDataException($"Menu inicial, {name}: {last} {found}");
         }
+        var chave = Item(MenuKind.Switch, 2, 1);
+        var chaves = new MenuState(new MenuPage(() => "C", Item(MenuKind.List, 2), chave));
+        void Chave(PromptInput step, int expected)
+        {
+            chaves.Update(none); chaves.Update(step);
+            if (chave.Selected != expected) throw new InvalidDataException("Menu inicial, chave");
+        }
+        Chave(up, 1); Chave(left, 1); Chave(right, 0); Chave(right, 0); Chave(left, 1); Chave(confirm, 0); Chave(confirm, 1);
         const string initial = "0 2 0 1 10 10 0";
         Expect("começa no botão", MenuAction.Start, initial, 2, confirm);
         Expect("fechar", MenuAction.Close, initial, 2, cancel);
@@ -312,6 +322,10 @@ static class SelfTest
             var pressed = Controls.Map(new Pad { Buttons = 0x40, RT = 255, LT = 255 }, true, false, bindings);
             Check(pressed is { SystemButtons: 0, Weapons: 3, Coin: true }, "botão do operador reaproveitado");
             Check(Controls.Map(new Pad { Buttons = 0x10F7, RT = 255 }, true, false) is { SystemButtons: 128, Main: 240, View: 128, Weapons: 3, Coin: true }, "botões originais");
+            Check(Controls.Map(new Pad { Buttons = 0x10F7, RT = 255 }, true, false, operatorMenu: false) is { SystemButtons: 0, Main: 240, View: 128, Weapons: 3, Coin: true }, "menu do gabinete bloqueado");
+            Check(!Controller.OperatorMenu(folder), "menu do gabinete desligado por padrão");
+            Settings.Save(folder, ("OperatorMenu", "on"));
+            Check(Controller.OperatorMenu(folder), "menu do gabinete ligado");
         }
         finally { Texts.CoinButton = "Back"; Directory.Delete(folder, true); }
     }

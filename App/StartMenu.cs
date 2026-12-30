@@ -82,8 +82,16 @@ sealed class StartMenu : Form
     int S(int value) => (int)Math.Round(value * scale);
 
     Rectangle Tab(int index) => new(S(40) + index * S(680) / state.Pages.Count, S(184), S(680) / state.Pages.Count, S(54));
-    Rectangle Box(int item) => state.Pages[state.Page].Compact ? new(S(120), S(262 + 44 * item), S(520), S(38)) : state.Items[item].Kind == MenuKind.Radio
-        ? new(S(40), S(288 + 88 * item), S(680), S(52)) : new(S(120), S(288 + 88 * item), S(520), S(52));
+    Rectangle Box(int item)
+    {
+        if (state.Pages[state.Page].Compact) return new(S(120), S(262 + 44 * item), S(520), S(38));
+        // As chaves vêm depois dos outros itens, em linhas mais baixas, porque não têm título em cima.
+        int first = Array.FindIndex(state.Items, other => other.Kind == MenuKind.Switch);
+        if (first >= 0 && item >= first) return new(S(120), S(266 + 84 * first + 50 * (item - first)), S(520), S(42));
+        var (top, step, height) = first >= 0 ? (284, 84, 50) : (288, 88, 52);
+        bool wide = state.Items[item].Kind == MenuKind.Radio;
+        return new(S(wide ? 40 : 120), S(top + step * item), S(wide ? 680 : 520), S(height));
+    }
     // Opção da lista aberta
     Rectangle Option(int index) { var box = Box(state.Open); return new(box.X, box.Bottom + index * S(44), box.Width, S(44)); }
     // Os nomes mudam de tamanho com o idioma: cada opção ocupa o seu texto e divide a sobra por igual.
@@ -196,6 +204,26 @@ sealed class StartMenu : Form
             var item = state.Items[i];
             var box = Box(i);
             bool focused = state.Focus == i && state.Open < 0 && !busy;
+            if (item.Kind == MenuKind.Switch)
+            {
+                bool on = item.Selected == 0;
+                var track = new Rectangle(box.Right - S(68), box.Y + (box.Height - S(26)) / 2, S(52), S(26));
+                g.FillRectangle(panel, box);
+                g.DrawString(item.Title, option, Brushes.White, new RectangleF(box.X + S(20), box.Y, box.Width - S(100), box.Height), left);
+                g.DrawString(item.Options[item.Selected], hint, on && !busy ? accent : muted, new RectangleF(box.X, box.Y, track.X - S(10) - box.X, box.Height), right);
+                using var shape = new System.Drawing.Drawing2D.GraphicsPath();
+                shape.AddArc(track.X, track.Y, track.Height, track.Height, 90, 180);
+                shape.AddArc(track.Right - track.Height, track.Y, track.Height, track.Height, 270, 180);
+                shape.CloseFigure();
+                using var back = new SolidBrush(on ? busy ? Theme.Muted : Theme.Accent : Theme.Background);
+                g.FillPath(back, shape);
+                if (!on) { using var ring = new Pen(muted, S(2)); g.DrawPath(ring, shape); }
+                int knob = track.Height - S(8);
+                using var ball = new SolidBrush(on ? Theme.Background : Theme.Muted);
+                g.FillEllipse(ball, on ? track.Right - S(4) - knob : track.X + S(4), track.Y + S(4), knob, knob);
+                if (focused) g.DrawRectangle(border, box);
+                continue;
+            }
             if (item.Kind >= MenuKind.Button)
             {
                 Row(box, item.Title, focused);
@@ -254,7 +282,7 @@ sealed class StartMenu : Form
         g.DrawString("×", label, muted, close, center);
         string keys = state.Capture >= 0 ? Texts.CaptureHint : state.Open >= 0 ? Texts.ListHint
             : onTabs ? Texts.TabsHint
-            : state.Current is { Kind: MenuKind.Radio or MenuKind.Slider or MenuKind.Toggle } ? Texts.AdjustHint
+            : state.Current is { Kind: MenuKind.Radio or MenuKind.Slider or MenuKind.Toggle or MenuKind.Switch } ? Texts.AdjustHint
             : Texts.ItemHint;
         g.DrawString(keys, hint, muted, new RectangleF(0, S(740), Width, S(36)), center);
         if (state.Capture < 0) g.DrawString(Texts.AnywhereHint, hint, muted, new RectangleF(0, S(778), Width, S(36)), center);
