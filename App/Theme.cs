@@ -9,9 +9,7 @@ static class Theme
     public static readonly Color Muted = Color.FromArgb(176, 182, 196);
 
     // Versão do programa, no canto de cima das janelas. O número fica em App.csproj.
-    public static readonly string Version = "v" + Number(typeof(Theme).Assembly.GetName().Version!);
-
-    static string Number(Version version) => version.ToString(version.Revision > 0 ? 4 : 3);
+    public static readonly string Version = "v" + typeof(Theme).Assembly.GetName().Version!.ToString(3);
 
     public static void DrawVersion(System.Drawing.Graphics g, float scale)
     {

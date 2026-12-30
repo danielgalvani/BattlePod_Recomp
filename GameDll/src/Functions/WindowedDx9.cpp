@@ -84,9 +84,21 @@ static HRESULT WINAPI SetTextureWrap(IDirect3DDevice9* self, DWORD Stage, IDirec
 	return g_oldSetTexture(self, Stage, pTexture);
 }
 
-// BattlePod: em "borderless" a janela cobre a tela. A imagem fica centralizada em 16:9, com faixas pretas.
+// BattlePod: em "borderless" a janela cobre a tela. A imagem fica centralizada na proporção do desenho, com faixas pretas.
 void Trace(const char* text);
 static bool Borderless = false;
+static LONG AspectX = 16, AspectY = 9; // Em ultrawide, a proporção do desenho (BATTLEPOD_RENDER)
+
+static void ReadAspect()
+{
+	char value[16];
+	unsigned width = 0, height = 0;
+	const DWORD length = GetEnvironmentVariableA("BATTLEPOD_RENDER", value, sizeof(value));
+	if (!length || length >= sizeof(value) || sscanf_s(value, "%ux%u", &width, &height) != 2) return;
+	if (!height || width > 8192 || height > 8192 || width * 9 <= height * 16 + 16) return;
+	AspectX = (LONG)width;
+	AspectY = (LONG)height;
+}
 
 static HRESULT PresentCentered(IDirect3DDevice9* self, CONST RECT* source, CONST RECT* dest, HWND window, CONST RGNDATA* dirty)
 {
@@ -109,7 +121,7 @@ static HRESULT PresentCentered(IDirect3DDevice9* self, CONST RECT* source, CONST
 			dest ? dest->left : -1, dest ? dest->top : -1, dest ? dest->right : -1, dest ? dest->bottom : -1);
 		Trace(text);
 	}
-	const LONG width = min(client.right, client.bottom * 16 / 9), height = min(client.bottom, client.right * 9 / 16);
+	const LONG width = min(client.right, client.bottom * AspectX / AspectY), height = min(client.bottom, client.right * AspectY / AspectX);
 	if (!width || !height || (width >= client.right - 1 && height >= client.bottom - 1))
 		return g_oldPresent(self, source, dest, window, dirty);
 	RECT image;
@@ -180,7 +192,7 @@ static void MinimizeWithoutFocus(IDirect3DDevice9* self)
 	Trace("video sem foco: minimizado");
 }
 
-// No modo exclusivo o Present não recorta nem amplia: a imagem é copiada e ampliada antes, em 16:9 e com faixas pretas.
+// No modo exclusivo o Present não recorta nem amplia: a imagem é copiada e ampliada antes, na proporção do desenho e com faixas pretas.
 static HRESULT PresentExclusive(IDirect3DDevice9* self, CONST RECT* source)
 {
 	MinimizeWithoutFocus(self);
@@ -191,7 +203,7 @@ static HRESULT PresentExclusive(IDirect3DDevice9* self, CONST RECT* source)
 		back->lpVtbl->GetDesc(back, &screen);
 		RECT from = { 0, 0, (LONG)screen.Width, (LONG)screen.Height };
 		if (source) from = *source;
-		const LONG width = min((LONG)screen.Width, (LONG)screen.Height * 16 / 9), height = min((LONG)screen.Height, (LONG)screen.Width * 9 / 16);
+		const LONG width = min((LONG)screen.Width, (LONG)screen.Height * AspectX / AspectY), height = min((LONG)screen.Height, (LONG)screen.Width * AspectY / AspectX);
 		RECT image;
 		image.left = ((LONG)screen.Width - width) / 2;
 		image.top = ((LONG)screen.Height - height) / 2;
@@ -273,8 +285,118 @@ static HRESULT WINAPI ResetWrap(IDirect3DDevice9* self, D3DPRESENT_PARAMETERS* p
 	return hr;
 }
 
+// BattlePod: ultrawide. As duas câmeras do jogo cobrem 90 graus para cada lado, mas o mapa que as junta só mostra 60.
+// O mapa é uma textura de 1920x1080 em que cada ponto diz de onde vem a imagem: horizontal em B + G/256 e vertical em R + A/256.
+// O miolo 16:9 continua igual ao original; as laterais novas seguem a mesma geometria, até a proporção escolhida.
+static const UINT WarpWidth = 1920, WarpHeight = 1080, WarpHalf = WarpWidth / 2;
+static const GUID WarpDone = { 0x5b0e7a31, 0x3c1d, 0x4f5a, { 0x9a, 0x42, 0x61, 0x0f, 0x7e, 0x25, 0xd4, 0x18 } };
+static HRESULT(WINAPI* g_oldDrawPrimitive)(IDirect3DDevice9* self, D3DPRIMITIVETYPE type, UINT start, UINT count);
+
+static bool IsUltrawide()
+{
+	return AspectX != 16 || AspectY != 9;
+}
+
+static float WarpRead(BYTE high, BYTE low)
+{
+	return (high + low / 256.0f) / 255.0f;
+}
+
+static void WarpWrite(float value, BYTE& high, BYTE& low)
+{
+	const float scaled = min(max(value, 0.0f), 1.0f) * 255.0f;
+	const int whole = min((int)scaled, 254);
+	high = (BYTE)whole;
+	low = (BYTE)min((int)((scaled - whole) * 256.0f + 0.5f), 255);
+}
+
+static bool ExtendWarpMap(IDirect3DTexture9* map)
+{
+	D3DLOCKED_RECT locked = {};
+	if (FAILED(map->lpVtbl->LockRect(map, 0, &locked, nullptr, 0))) return false;
+	const float wider = (float)AspectX / AspectY / (16.0f / 9.0f);
+	const float scale = 3.986f; // Do shader do jogo: posição na câmera = valor * 3,986 - 1
+	// Distância lateral, no plano da imagem, de um ponto da câmera esquerda.
+	auto side = [&](float value) { return tanf(0.7853982f - atanf(value * scale - 1.0f)); };
+	BYTE original[WarpWidth * 4];
+	for (UINT y = 0; y < WarpHeight; y++)
+	{
+		BYTE* row = (BYTE*)locked.pBits + y * locked.Pitch;
+		memcpy(original, row, sizeof(original));
+		auto horizontal = [&](UINT x) { return WarpRead(original[x * 4], original[x * 4 + 1]); };
+		auto vertical = [&](UINT x) { return WarpRead(original[x * 4 + 2], original[x * 4 + 3]); };
+		const float edge = side(horizontal(0)), slope = (edge - side(horizontal(32))) / 32;
+		for (UINT x = 0; x < WarpHalf; x++) // Do centro para fora, nas duas metades
+		{
+			const float distance = (x + 0.5f) * wider - 0.5f;
+			for (int right = 0; right < 2; right++)
+			{
+				float h, v;
+				if (distance <= WarpHalf - 1)
+				{
+					const UINT near0 = (UINT)max(distance, 0.0f), far0 = min(near0 + 1, WarpHalf - 1);
+					const float part = max(distance, 0.0f) - near0;
+					const UINT a = right ? WarpHalf + near0 : WarpHalf - 1 - near0, b = right ? WarpHalf + far0 : WarpHalf - 1 - far0;
+					h = horizontal(a) + (horizontal(b) - horizontal(a)) * part;
+					v = vertical(a) + (vertical(b) - vertical(a)) * part;
+				}
+				else
+				{
+					const float outside = edge + slope * (distance - (WarpHalf - 1));
+					h = (tanf(0.7853982f - atanf(outside)) + 1.0f) / scale;
+					if (right) h = horizontal(0) + horizontal(WarpWidth - 1) - h; // A câmera direita é o espelho da esquerda
+					v = 0.5f + (vertical(right ? WarpWidth - 1 : 0) - 0.5f) * (1.0f + edge) / (1.0f + outside);
+				}
+				BYTE* pixel = row + (right ? WarpHalf + x : WarpHalf - 1 - x) * 4;
+				WarpWrite(h, pixel[0], pixel[1]);
+				WarpWrite(v, pixel[2], pixel[3]);
+			}
+		}
+	}
+	map->lpVtbl->UnlockRect(map, 0);
+	return true;
+}
+
+static IDirect3DTexture9* WarpTexture(IDirect3DDevice9* self, DWORD stage, D3DFORMAT format)
+{
+	IDirect3DBaseTexture9* base = nullptr;
+	if (FAILED(self->lpVtbl->GetTexture(self, stage, &base)) || !base) return nullptr;
+	D3DSURFACE_DESC desc = {};
+	if (base->lpVtbl->GetType(base) == D3DRTYPE_TEXTURE) ((IDirect3DTexture9*)base)->lpVtbl->GetLevelDesc((IDirect3DTexture9*)base, 0, &desc);
+	if (desc.Width == WarpWidth && desc.Height == WarpHeight && desc.Format == format && !(desc.Usage & D3DUSAGE_RENDERTARGET))
+		return (IDirect3DTexture9*)base;
+	base->lpVtbl->Release(base);
+	return nullptr;
+}
+
+// A passada final desenha um retângulo com a imagem no estágio 0, o mapa no 1 e uma máscara DXT1 no 2.
+static HRESULT WINAPI DrawPrimitiveWrap(IDirect3DDevice9* self, D3DPRIMITIVETYPE type, UINT start, UINT count)
+{
+	if (count == 2)
+	{
+		if (IDirect3DTexture9* mask = WarpTexture(self, 2, D3DFMT_DXT1))
+		{
+			mask->lpVtbl->Release(mask);
+			if (IDirect3DTexture9* map = WarpTexture(self, 1, D3DFMT_A8R8G8B8))
+			{
+				BYTE done = 1;
+				DWORD size = sizeof(done);
+				if (map->lpVtbl->GetPrivateData(map, WarpDone, &done, &size) == D3DERR_NOTFOUND)
+				{
+					map->lpVtbl->SetPrivateData(map, WarpDone, &done, sizeof(done), 0);
+					Trace(ExtendWarpMap(map) ? "ultrawide: laterais abertas" : "FALHA ao abrir as laterais do ultrawide");
+				}
+				map->lpVtbl->Release(map);
+			}
+		}
+	}
+	return g_oldDrawPrimitive(self, type, start, count);
+}
 static HRESULT WINAPI CreateDeviceWrap(IDirect3D9* self, UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, D3DPRESENT_PARAMETERS* pPresentationParameters, IDirect3DDevice9** ppReturnedDeviceInterface)
 {
+	if (IsUltrawide())
+		BehaviorFlags &= ~D3DCREATE_PUREDEVICE; // No modo puro o DirectX não informa as texturas em uso
+
 
 	if (Windowed || GameDetect::currentGame == GameID::ElevatorActionDeathParade && !MultiScreen)
 	{
@@ -316,6 +438,12 @@ static HRESULT WINAPI CreateDeviceWrap(IDirect3D9* self, UINT Adapter, D3DDEVTYP
 		{
 			auto old2 = HookVtableFunction(&(*ppReturnedDeviceInterface)->lpVtbl->Present, PresentWrap);
 			g_oldPresent = (old2) ? old2 : g_oldPresent;
+		}
+
+		if (IsUltrawide())
+		{
+			auto old4 = HookVtableFunction(&(*ppReturnedDeviceInterface)->lpVtbl->DrawPrimitive, DrawPrimitiveWrap);
+			g_oldDrawPrimitive = (old4) ? old4 : g_oldDrawPrimitive;
 		}
 
 		if (TextureFixEnable)
@@ -362,6 +490,7 @@ static InitFunction initFunc([]()
 	Exclusive = modeLength && modeLength < sizeof(mode) && strcmp(mode, "fullscreen") == 0;
 	Borderless = Exclusive || (modeLength && modeLength < sizeof(mode) && strcmp(mode, "borderless") == 0);
 
+	ReadAspect();
 	Windowed = true; // O modo escolhido no menu é aplicado sobre a janela
 
 	if (Windowed || FpsLimiterEnable || TextureFixEnable || GameDetect::currentGame == GameID::TroubleWitches || GameDetect::currentGame == GameID::ElevatorActionDeathParade && !MultiScreen)

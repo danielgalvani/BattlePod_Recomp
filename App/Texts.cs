@@ -17,6 +17,7 @@ static class Texts
 
     public static string Gpu => Pick("GRAPHICS CARD", "TARJETA GRÁFICA", "ВИДЕОКАРТА", "KARTU GRAFIS", "การ์ดจอ", "PLACA DE VÍDEO");
     public static string WindowsDefault => Pick("Windows default", "Predeterminada de Windows", "По умолчанию Windows", "Bawaan Windows", "ค่าเริ่มต้นของ Windows", "Padrão do Windows");
+    public static string Aspect => Pick("ASPECT RATIO", "RELACIÓN DE ASPECTO", "СООТНОШЕНИЕ СТОРОН", "RASIO ASPEK", "อัตราส่วนภาพ", "PROPORÇÃO");
     public static string Resolution => Pick("RESOLUTION", "RESOLUCIÓN", "РАЗРЕШЕНИЕ", "RESOLUSI", "ความละเอียด", "RESOLUÇÃO");
     public static string Screen => Pick("DISPLAY MODE", "PANTALLA", "РЕЖИМ ЭКРАНА", "MODE LAYAR", "โหมดหน้าจอ", "TELA");
     // Mesma ordem de Resolution.Modes.

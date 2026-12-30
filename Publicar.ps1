@@ -51,8 +51,7 @@ Write-Host "Release em $Destino"
 # O zip sai so da pasta padrao, limpa; -Destino pode ter o jogo instalado.
 if (!$PSBoundParameters.ContainsKey('Destino')) {
     if (Get-ChildItem $Destino -Recurse -File | Where-Object Name -in 'RSLauncher.exe', 'SWArcGame-Win64-Shipping.exe') { throw 'A pasta da release contem o jogo' }
-    $numero = [version](Get-Item "$Destino\BattlePod.exe").VersionInfo.FileVersion
-    $versao = $numero.ToString($(if ($numero.Revision -gt 0) { 4 } else { 3 }))
+    $versao = ([version](Get-Item "$Destino\BattlePod.exe").VersionInfo.FileVersion).ToString(3)
     $zip = "$bin\release\BattlePod-$versao.zip"
     Compress-Archive -Path $Destino -DestinationPath $zip -Force
     Write-Host "Zip em $zip"
