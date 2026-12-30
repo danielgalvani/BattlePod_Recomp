@@ -222,6 +222,7 @@ static class SelfTest
                 Check(Read() is { X: 255, Y: 128, Throttle: 128, SystemButtons: 128, Weapons: 0 }, "sem aparelho, vale o controle");
                 uint stick = Sdl.Attach("Manche de teste", Sdl.FlightStick, 4, 12, 1), lever = Sdl.Attach("Acelerador de teste", Sdl.Throttle, 3, 2, 0);
                 uint gamepad = Sdl.Attach("Controle de teste", Sdl.Gamepad, 6, 12, 0);
+                Check(Sdl.Attach("Canal vazio", 0, 0, 0, 0) != 0, "aparelho vazio: " + Sdl.Error);
                 IntPtr hand = Sdl.SDL_OpenJoystick(stick), throttle = Sdl.SDL_OpenJoystick(lever);
                 Check(hand != 0 && throttle != 0 && gamepad != 0, "aparelhos virtuais: " + Sdl.Error);
                 Thread.Sleep(520); // Prazo para procurar aparelhos novos
