@@ -102,7 +102,28 @@ Para desativar de novo, use `Camera=off`. Se o arquivo ou a linha ainda não exi
 2. Abra o `BattlePod.exe` e escolha a sua cópia do jogo: o `.zip` ou a pasta já descompactada. O original não é alterado.
 3. Ao terminar, a tela avisa que a origem pode ser excluída, se você quiser, e abre o menu.
 
-Requer Windows 10 ou 11 de 64 bits. Linux e SteamOS (Proton) não foram testados. O .NET já vai embutido. O jogo também precisa do Visual C++ 2010 SP1 (x64) e do DirectX End-User Runtimes (June 2010), da Microsoft; a tela avisa se faltarem. Veja também a [versão necessária do jogo](#versão-necessária-do-jogo).
+Requer Windows 10 ou 11 de 64 bits. Linux e SteamOS (Proton) não foram testados. O .NET já vai embutido. O jogo também precisa do Visual C++ 2010 SP1 (x64) e do DirectX End-User Runtimes (June 2010), da Microsoft; a tela avisa se faltarem. Veja também a [versão necessária do jogo](#versão-necessária-do-jogo). Se o instalador der erro, veja [Instalação manual](#instalação-manual).
+
+## Instalação manual
+
+Se o instalador der erro, você pode copiar os arquivos do jogo por conta própria. São necessários cerca de 4 GB livres.
+
+1. Extraia a pasta da release em um lugar fora de Arquivos de Programas. A pasta `BattlePod` será a pasta do jogo.
+2. Extraia a sua cópia do jogo 1.00 em outro lugar e abra a pasta que contém `Launcher`, `Binaries`, `Engine` e `SWArcGame`.
+3. Copie tudo o que está nela para dentro da pasta `BattlePod`, menos os arquivos `.ps1` (`init.ps1` e `project.ps1`). **Nunca execute esses arquivos:** o `init.ps1` altera firewall, discos e BitLocker.
+4. Confira se as pastas do jogo ficaram ao lado do `BattlePod.exe`:
+
+       BattlePod\
+         BattlePod.exe
+         BattlePodStandalone\
+         Binaries\
+         Engine\
+         Launcher\
+         SWArcGame\
+         ...
+
+5. Instale o Visual C++ 2010 SP1 (x64) e o DirectX End-User Runtimes (June 2010), da Microsoft, se ainda não tiver. Na instalação manual, o BattlePod não avisa se eles faltarem.
+6. Abra o `BattlePod.exe`. Ele deve ir direto para o menu. Se a tela de instalação aparecer, as pastas do jogo não estão ao lado do `BattlePod.exe`.
 
 ## Pastas
 
