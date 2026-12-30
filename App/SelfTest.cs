@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO.MemoryMappedFiles;
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 
 // Não abre o jogo: usa um canal privado e o próprio BattlePod.exe como alvo.
 static class SelfTest
@@ -13,6 +14,7 @@ static class SelfTest
         Console.WriteLine("Pergunta OK");
         Menu();
         Console.WriteLine("Menu OK. Placas: " + string.Join(" | ", Graphics.List().Select(gpu => gpu.Name)));
+        Joysticks();
         Install();
         Console.WriteLine("Instalação OK. Componentes ausentes: " + string.Join(", ", GamePackage.MissingComponents().DefaultIfEmpty("nenhum")));
         string self = Environment.ProcessPath!;
@@ -70,13 +72,15 @@ static class SelfTest
         Picture("menu-resolucao.png", both, state => { state.ShowPage(3); state.OpenList(2); });
         Picture("menu-tela.png", both, state => { state.ShowPage(3); state.Set(3, 1); });
         Picture("menu-uma-placa.png", ["Intel UHD Graphics"], state => state.ShowPage(2));
-        Picture("menu-controles.png", both, state => { state.ShowPage(2); state.Activate(6); });
+        Picture("menu-controles.png", both, state => { state.ShowPage(2); state.Activate(7); });
         Picture("menu-iniciando.png", both, busy: true);
         Picture("menu-jogo.png", both, state => { state.ShowPage(1); state.Set(1, 10); });
         Picture("menu-dificuldade.png", both, state => { state.ShowPage(1); state.OpenList(0); });
         Picture("menu-chaves.png", both, state => { state.ShowPage(1); state.Activate(3); state.Activate(4); });
         Picture("menu-geral.png", both, state => { state.ShowPage(1); state.Set(0, 1); state.ShowPage(0); });
         ExitPrompt.Save(Path.Combine(images, "prompt-sair.png"), true);
+        string joystick = Directory.CreateDirectory(Path.Combine(images, "hotas")).FullName;
+        File.WriteAllText(Path.Combine(joystick, "BattlePod.ini"), "[BattlePod]\r\nController=hotas\r\nHotasThrottle=-axis3@TWCS Throttle\r\nHotasFire=button12@Thrustmaster T.16000M FCS Flight Stick\r\nHotasView=hat1left@T.16000M\r\n");
         for (int i = 0; i < Texts.Languages.Length; i++)
         {
             Texts.Language = i;
@@ -84,7 +88,10 @@ static class SelfTest
             Picture($"menu-{code}-1.png", both, state => state.OpenList(0));
             Picture($"menu-{code}-2.png", both, state => { state.ShowPage(1); state.OpenList(0); state.CloseList(); });
             Picture($"menu-{code}-3.png", both, state => { state.ShowPage(3); state.Set(1, 1); });
-            Picture($"menu-{code}-4.png", both, state => { state.ShowPage(2); state.Activate(1); });
+            foreach (var (number, focus) in new[] { (5, 0), (6, 1), (7, 3), (8, 4) }) // HOTAS: escolha, eixo, acelerador e botão
+                StartMenu.Save(Path.Combine(images, $"menu-{code}-{number}.png"), [new ControlsPage(joystick, () => null).Page],
+                    state => { if (focus == 0) state.OpenList(0); else state.Activate(focus); });
+            Picture($"menu-{code}-4.png", both, state => { state.ShowPage(2); state.Activate(2); });
             ExitPrompt.Save(Path.Combine(images, $"prompt-{code}.png"), false);
         }
         // Escolher o idioma troca os textos na hora; o português usa o inglês do jogo.
@@ -195,6 +202,131 @@ static class SelfTest
             throw new InvalidDataException("Preferência de placa");
     }
 
+    // HOTAS falso, criado pelo próprio SDL só dentro deste processo.
+    static void Joysticks()
+    {
+        void Check(bool ok, string name) { if (!ok) throw new InvalidDataException("HOTAS: " + name); }
+        Check(HotasInput.Parse("-Axis3@TWCS Throttle") == new HotasInput("axis", 3, true, 0, "TWCS Throttle") && HotasInput.Parse(" hat1left ") == new HotasInput("hat", 1, false, 8) &&
+            HotasInput.Parse("button12 @ T.16000M") == new HotasInput("button", 12, false, 0, "T.16000M"), "comandos");
+        Check(new[] { null, "", "axis", "axis0", "-button1", "hat1", "button1up", "eixo1" }.All(text => HotasInput.Parse(text) == null), "comandos inválidos");
+
+        string folder = Directory.CreateTempSubdirectory("BattlePod").FullName;
+        var lines = new List<string>();
+        void Log(string line) { lock (lines) lines.Add(line); }
+        try
+        {
+            Check(!HotasSettings.Enabled(folder), "desligado por padrão");
+            using (var reader = new HotasReader(HotasSettings.Load(folder, Log), Log, simulated: true))
+            {
+                Controls Read() => Controls.Map(new Pad { Buttons = 0x40, LX = 32767 }, true, false).With(reader.Poll(), 1000);
+                Check(Read() is { X: 255, Y: 128, Throttle: 128, SystemButtons: 128, Weapons: 0 }, "sem aparelho, vale o controle");
+                uint stick = Sdl.Attach("Manche de teste", Sdl.FlightStick, 4, 12, 1), lever = Sdl.Attach("Acelerador de teste", Sdl.Throttle, 3, 2, 0);
+                uint gamepad = Sdl.Attach("Controle de teste", Sdl.Gamepad, 6, 12, 0);
+                IntPtr hand = Sdl.SDL_OpenJoystick(stick), throttle = Sdl.SDL_OpenJoystick(lever);
+                Check(hand != 0 && throttle != 0 && gamepad != 0, "aparelhos virtuais: " + Sdl.Error);
+                Thread.Sleep(520); // Prazo para procurar aparelhos novos
+                Check(Read() is { X: 128, Y: 128, Throttle: 128 } && reader.Names.Order().SequenceEqual(["Acelerador de teste", "Manche de teste"]), "conexão: " + string.Join(", ", reader.Names));
+                Sdl.SDL_SetJoystickVirtualAxis(hand, 0, -32768);
+                Sdl.SDL_SetJoystickVirtualAxis(hand, 1, -32768);     // Para a frente
+                Sdl.SDL_SetJoystickVirtualAxis(throttle, 2, -32768); // Todo para a frente
+                Sdl.SDL_SetJoystickVirtualButton(hand, 0, true);
+                Sdl.SDL_SetJoystickVirtualButton(hand, 4, true);
+                var all = Read();
+                var same = Controls.Map(new Pad { LX = -32768, LY = 32767, RY = 32767, RT = 255, Buttons = 0x60 }, true, false);
+                Check(all == same, $"mesmo resultado do controle: {all} {same}");
+                Sdl.SDL_SetJoystickVirtualAxis(throttle, 2, 32767);
+                Sdl.SDL_SetJoystickVirtualAxis(hand, 0, 900);        // Dentro da zona morta
+                Check(Read() is { Throttle: 0, X: 128 }, "freio e zona morta");
+                Check(lines.Contains("HOTAS: usado: axis3@Acelerador de teste") && lines.Contains("HOTAS: usado: button5@Manche de teste") && lines.Exists(line => line.Contains("ignorado: Controle de teste")), "registro");
+                Sdl.SDL_CloseJoystick(throttle);
+                Sdl.SDL_DetachVirtualJoystick(lever);
+                Read();
+                Check(Read() is { Throttle: 128, X: 128, Weapons: 2 } && reader.Names.Length == 1, "acelerador desconectado");
+                Sdl.SDL_CloseJoystick(hand);
+                Sdl.SDL_DetachVirtualJoystick(stick);
+                Read();
+                Check(Read() is { X: 255, Throttle: 128, Weapons: 0, Coin: false } && reader.Names.Length == 0, "desconectado, volta ao controle");
+            }
+            File.WriteAllText(Path.Combine(folder, "BattlePod.ini"), "[BattlePod]\r\nController=HOTAS\r\nHotasThrottle=-axis4\r\nHotasX=axis1@pad\r\nHotasFire=hat1up\r\nHotasStart=axis2\r\nHotasDeadzone=0\r\n");
+            Check(HotasSettings.Enabled(folder), "ligado no arquivo");
+            var settings = HotasSettings.Load(folder, Log);
+            Check(settings.DeadZone == 0 && settings.Inputs[6] == null && lines.Exists(line => line.Contains("HotasStart=axis2")), "linha inválida");
+            using (var reader = new HotasReader(settings, Log, simulated: true))
+            {
+                uint stick = Sdl.Attach("Joystick simples", Sdl.FlightStick, 4, 4, 1), pad = Sdl.Attach("Meu Pad", Sdl.Gamepad, 6, 12, 0);
+                IntPtr hand = Sdl.SDL_OpenJoystick(stick), other = Sdl.SDL_OpenJoystick(pad);
+                Sdl.SDL_SetJoystickVirtualAxis(hand, 3, 32767);
+                Sdl.SDL_SetJoystickVirtualAxis(other, 0, 32767);
+                Sdl.SDL_SetJoystickVirtualHat(hand, 0, 1);
+                reader.Poll();
+                Check(reader.Poll() is { Throttle: 32767, X: 32767, Y: 0, Fire: true, Start: false }, "comandos do arquivo");
+                Sdl.SDL_CloseJoystick(hand);
+                Sdl.SDL_CloseJoystick(other);
+            }
+            // Configuração inteira pelo menu, com o HOTAS virtual.
+            string ini = Path.Combine(folder, "BattlePod.ini");
+            File.WriteAllText(ini, "[BattlePod]\r\n");
+            using (var controls = new ControlsPage(folder, () => new Hotas(folder, Log, simulated: true)))
+            {
+                var menu = new MenuState(controls.Page);
+                void Until(Func<bool> done, string name)
+                {
+                    for (int i = 0; i < 300 && !done(); i++) { menu.Update(default); Thread.Sleep(10); }
+                    Check(done(), "menu, " + name);
+                }
+                Check(controls.Page.Items.Length == 9 && controls.Hotas == null && controls.Values.All(value => !value.Item1.StartsWith("Hotas")), "menu, Xbox por padrão");
+                menu.OpenList(0); menu.Choose(1);
+                Check(controls.Page.Items.Length == 10 && controls.Page.Items[1].Options[0] == "Automatic" && menu.Items[0].Options[1].Contains("none"), "menu, lista do HOTAS");
+                Until(() => lines.Count > 0 || Sdl.Error == "", "SDL");
+                Thread.Sleep(100); // O SDL abre na outra thread
+                uint stick = Sdl.Attach("Manche", Sdl.FlightStick, 4, 12, 1), lever = Sdl.Attach("Alavanca Throttle", Sdl.Throttle, 6, 4, 0);
+                IntPtr hand = Sdl.SDL_OpenJoystick(stick), throttle = Sdl.SDL_OpenJoystick(lever);
+                int view = menu.View.Item6;
+                Until(() => controls.Hotas!.Names.Length == 2, "aparelhos");
+                Check(menu.View.Item6 != view && controls.Page.Items[3].Options[0] == "Automatic (Axis 3)", "menu, aviso de conexão");
+                menu.Activate(3);                                       // Acelerador: recua antes de empurrar
+                Sdl.SDL_SetJoystickVirtualAxis(throttle, 4, -30000);
+                Thread.Sleep(150);
+                Sdl.SDL_SetJoystickVirtualAxis(throttle, 4, 30000);
+                Until(() => menu.Capture < 0, "acelerador");
+                menu.Activate(1);                                       // Mira de lado, no eixo que era o vertical
+                Thread.Sleep(50);
+                Sdl.SDL_SetJoystickVirtualAxis(hand, 1, 32767);
+                Until(() => menu.Capture < 0, "mira");
+                menu.Activate(2);                                       // Soltar o eixo anterior não vale como comando
+                Sdl.SDL_SetJoystickVirtualAxis(hand, 1, 0);
+                Thread.Sleep(600); menu.Update(default);
+                Check(menu.Capture == 2, "menu, volta ao centro");
+                menu.Update(new PromptInput(Cancel: true, Escape: true));
+                Sdl.SDL_SetJoystickVirtualButton(hand, 1, true);        // O botão 2 era a arma secundária
+                Thread.Sleep(50);
+                menu.Activate(4);
+                Thread.Sleep(100); menu.Update(default);
+                Check(menu.Capture == 4, "menu, botão já apertado");
+                Sdl.SDL_SetJoystickVirtualButton(hand, 1, false);
+                Thread.Sleep(50);
+                Sdl.SDL_SetJoystickVirtualButton(hand, 1, true);
+                Until(() => menu.Capture < 0, "botão");
+                Settings.Save(folder, controls.Values);
+                string[] saved = [.. HotasSettings.Keys.Select(key => Settings.Load(folder, key)!)];
+                Check(saved.SequenceEqual(["axis2@Manche", "axis1@Manche", "-axis5@Alavanca Throttle", "button2@Manche", "button1@Manche", "auto", "auto", "auto"]) && HotasSettings.Enabled(folder), "menu, arquivo: " + string.Join(" ", saved));
+                menu.Activate(9);
+                Check(controls.Page.Items[3].Options[0] == "Automatic (Axis 3)", "menu, restaurar");
+                menu.Set(0, 0);
+                Check(controls.Page.Items.Length == 9 && controls.Values.Contains(("Controller", "xbox")), "menu, volta ao Xbox");
+                Sdl.SDL_CloseJoystick(hand);
+                Sdl.SDL_CloseJoystick(throttle);
+            }
+            File.WriteAllText(ini, "[BattlePod]\r\nController=hotas\r\n");
+            // Com os aparelhos de verdade do computador: precisa ao menos abrir e fechar sem erro.
+            lines.Clear();
+            using (new Hotas(folder, Log)) Thread.Sleep(700);
+            Check(!lines.Exists(line => line.Contains("desligado")), string.Join("; ", lines));
+            Console.WriteLine("HOTAS OK. " + string.Join("; ", lines.Where(line => line.Contains("conectado") || line.Contains("ignorado")).DefaultIfEmpty("Nenhum aparelho")));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
     // Pacotes pequenos e falsos, com a mesma organização do jogo.
     static void Install()
     {
@@ -299,25 +431,25 @@ static class SelfTest
             var page = new ControlsPage(folder);
             var state = new MenuState(page.Page);
             void Step(params PromptInput[] steps) { foreach (var step in steps) { state.Update(default); state.Update(step); } }
-            Check(Buttons(state) == "7 0 12 8 9 1 0 0", "padrão");
+            Check(Buttons(state) == "0 7 0 12 8 9 1 0 0", "padrão");
             var confirm = new PromptInput(Confirm: true, Pressed: PadButtons.Bit(0));
             for (int i = 0; i < 8; i++) Step(new PromptInput(Up: true));    // Do botão de iniciar até a primeira linha
             state.Update(default); state.Update(confirm); state.Update(confirm);
-            Check(state.Capture == 0, "A que abriu a troca não é escolhido");
+            Check(state.Capture == 1, "A que abriu a troca não é escolhido");
             Step(new PromptInput(Cancel: true, Pressed: PadButtons.Bit(1)));  // B é escolhido, não fecha o menu
-            Check(state.Capture == -1 && Buttons(state) == "1 0 12 8 9 1 0 0", "novo botão");
+            Check(state.Capture == -1 && Buttons(state) == "0 1 0 12 8 9 1 0 0", "novo botão");
             Step(confirm, Press(0));
-            Check(Buttons(state) == "0 1 12 8 9 1 0 0", "botão repetido troca as ações");
+            Check(Buttons(state) == "0 0 1 12 8 9 1 0 0", "botão repetido troca as ações");
             Step(confirm, new PromptInput(Cancel: true, Escape: true));
-            Check(state.Capture == -1 && Buttons(state) == "0 1 12 8 9 1 0 0", "Esc cancela");
+            Check(state.Capture == -1 && Buttons(state) == "0 0 1 12 8 9 1 0 0", "Esc cancela");
             Step(confirm);
             for (int i = 0; i < 250; i++) state.Update(default);
             Check(state.Capture == -1, "desiste sozinho");
-            state.Activate(5); state.Activate(6);
+            state.Activate(6); state.Activate(7);
             Settings.Save(folder, page.Values);
-            Check(Buttons(new MenuState(new ControlsPage(folder).Page)) == "0 1 12 8 9 0 1 0" && Settings.Load(folder, "ButtonFire") == "A", "BattlePod.ini");
-            state.Activate(7);
-            Check(Buttons(state) == "7 0 12 8 9 1 0 0", "restaurar");
+            Check(Buttons(new MenuState(new ControlsPage(folder).Page)) == "0 0 1 12 8 9 0 1 0" && Settings.Load(folder, "ButtonFire") == "A", "BattlePod.ini");
+            state.Activate(8);
+            Check(Buttons(state) == "0 7 0 12 8 9 1 0 0", "restaurar");
             File.WriteAllText(Path.Combine(folder, "BattlePod.ini"), "[BattlePod]\r\nButtonFire=xyz\r\nButtonSecondary=l3\r\nButtonCoin=LT\r\n");
             var bindings = Bindings.Load(folder);
             Check(bindings == Bindings.Standard with { Secondary = 0x40, Coin = 0x10000 }, "nomes no arquivo");
@@ -380,5 +512,35 @@ static class SelfTest
         Exchange("E001053001000138", "E00003010105", 1);
         Exchange(poll, neutral, 1);
         Exchange("E0FF03F0D9CBE001021114", "E0000401013137", 0);
+    }
+}
+
+// Aparelhos virtuais do SDL, usados só aqui.
+static partial class Sdl
+{
+    [StructLayout(LayoutKind.Sequential)]
+    struct Description
+    {
+        public uint Version;
+        public ushort Type, Padding, Vendor, Product, Axes, Buttons, Balls, Hats, Touchpads, Sensors, Padding2, Padding3;
+        public uint ButtonMask, AxisMask;
+        public IntPtr Name, TouchpadList, SensorList, UserData, Update, SetPlayerIndex, Rumble, RumbleTriggers, SetLed, SendEffect, SetSensorsEnabled, Cleanup;
+    }
+
+    [DllImport("SDL3")] static extern uint SDL_AttachVirtualJoystick(in Description description);
+    [DllImport("SDL3")][return: MarshalAs(UnmanagedType.I1)] public static extern bool SDL_DetachVirtualJoystick(uint id);
+    [DllImport("SDL3")][return: MarshalAs(UnmanagedType.I1)] public static extern bool SDL_SetJoystickVirtualAxis(IntPtr joystick, int axis, short value);
+    [DllImport("SDL3")][return: MarshalAs(UnmanagedType.I1)] public static extern bool SDL_SetJoystickVirtualButton(IntPtr joystick, int button, [MarshalAs(UnmanagedType.I1)] bool down);
+    [DllImport("SDL3")][return: MarshalAs(UnmanagedType.I1)] public static extern bool SDL_SetJoystickVirtualHat(IntPtr joystick, int hat, byte value);
+
+    public static uint Attach(string name, int type, int axes, int buttons, int hats)
+    {
+        IntPtr text = Marshal.StringToCoTaskMemUTF8(name);
+        try
+        {
+            return SDL_AttachVirtualJoystick(new Description { Version = (uint)Marshal.SizeOf<Description>(), Type = (ushort)type, Name = text,
+                Axes = (ushort)axes, Buttons = (ushort)buttons, Hats = (ushort)hats });
+        }
+        finally { Marshal.FreeCoTaskMem(text); }
     }
 }

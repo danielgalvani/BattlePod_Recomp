@@ -69,7 +69,7 @@ BattlePod saves menu settings in `BattlePod.ini` next to `BattlePod.exe`. It no 
 | Pause | Esc on the keyboard | Only in `BattlePod.ini` |
 | In-game menu (hold to open, service, navigation, confirm) | L3, R3, D-pad up/down, X | Fixed; L3 works only when the option is enabled under Game |
 
-Assigning an in-game menu button to another action disables its original function. Gameplay requires a controller.
+Assigning an in-game menu button to another action disables its original function. Gameplay requires a controller or a [joystick](#hotas-and-joysticks-experimental).
 
 ## In-game menu (L3)
 
@@ -85,6 +85,24 @@ Before you use it:
 - **L3 cannot be remapped yet.** The other buttons used in this menu are also fixed.
 - **Keep L3 free.** If you assign L3 to another action under **Controls**, the in-game menu will not open, even when the option is on. The same applies to D-pad up/down and X: if you assign them to another action, they stop working in this menu.
 - **The BattlePod menu takes priority.** Set difficulty, volume, language, and Free Play there; those choices override the ones in the in-game menu.
+
+## HOTAS and joysticks (experimental)
+
+BattlePod can read a flight stick and throttle, including models with two separate USB devices. This support **has only been tested with simulated devices, not with a real HOTAS**. Xbox controllers remain the default and work as before.
+
+1. Connect the HOTAS and open the BattlePod start menu.
+2. Open **Controls** and change **CONTROLLER TYPE** from Xbox to HOTAS. The option shows “none found” if no device is detected.
+3. Select each action and follow the prompt: move the stick or throttle in the requested direction and hold it, or press a button.
+4. Start the game.
+
+- **Automatic** uses BattlePod's best guess for your device. If something is wrong, set that line yourself.
+- To reverse an axis, set it again and move it the opposite way from what the prompt asks.
+- The middle of the throttle is neutral: push forward to accelerate, pull back to brake.
+- If you choose a button or axis that another line uses, the two lines swap.
+- The menus, pause screen, and in-game menu (L3) still need a keyboard, mouse, or Xbox controller. An Xbox controller also takes over any axis the HOTAS doesn't provide.
+- `HotasDeadzone=3` in `BattlePod.ini` sets the neutral area in the center, from 0 to 50 percent.
+
+If it doesn't work, the newest `launcher.log` in `BattlePodStandalone\App\logs` lists the detected devices and every axis and button used, on lines that start with `HOTAS:`. Include it when you report a problem.
 
 ## Camera privacy
 
@@ -161,6 +179,10 @@ The scripts in `Historico` depend on the original folder layout and cannot run f
 `Instalar.ps1` expects the development layout, with the game folder next to this repository and a `BattlePodStandalone` folder inside the game folder. For a fresh installation, use the release package.
 
 ## Credits and third-party licenses
+
+### SDL (zlib)
+
+[SDL 3](https://github.com/libsdl-org/SDL), by Sam Lantinga and contributors, reads HOTAS devices and joysticks. `SDL3.dll` is the unmodified official file, downloaded from GitHub by `Compilar.ps1`.
 
 This project builds on the work of the TeknoParrot and OpenParrot teams.
 

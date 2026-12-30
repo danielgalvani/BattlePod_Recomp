@@ -61,6 +61,23 @@ static class Texts
         ["Tembak", "Senjata sekunder", "Ganti tampilan", "Mulai", "Koin"],
         ["ยิง", "อาวุธรอง", "เปลี่ยนมุมมอง", "เริ่ม", "หยอดเหรียญ"],
         ["Atirar", "Arma secundária", "Mudar visão", "Iniciar", "Ficha"]);
+    public static string ControllerType => Pick("CONTROLLER TYPE", "TIPO DE MANDO", "ТИП КОНТРОЛЛЕРА", "JENIS KONTROLER", "ชนิดจอย", "TIPO DE CONTROLE");
+    // O HOTAS só foi testado com aparelhos simulados.
+    public static string[] ControllerNames(bool found) => ["Xbox", "HOTAS (" + (found ? Pick("experimental", "experimental", "экспериментально", "eksperimental", "ทดลอง", "experimental")
+        : Pick("none found", "no encontrado", "не найден", "tidak ditemukan", "ไม่พบ", "não encontrado")) + ")"];
+    public static string[] HotasAxes => Pick<string[]>(["Aim sideways", "Aim up / down", "Throttle"], ["Mira horizontal", "Mira vertical", "Acelerador"],
+        ["Прицел вбок", "Прицел вверх / вниз", "Тяга"], ["Bidik samping", "Bidik atas / bawah", "Akselerator"], ["เล็งแนวนอน", "เล็งแนวตั้ง", "คันเร่ง"], ["Mira horizontal", "Mira vertical", "Acelerador"]);
+    public static string[] HotasPrompts => Pick<string[]>(["Move right and hold...", "Push forward and hold...", "Push all the way forward..."],
+        ["Mueve a la derecha y mantén...", "Empuja adelante y mantén...", "Empuja hasta el tope..."],
+        ["Вправо и держите...", "Вперёд и держите...", "Вперёд до упора..."],
+        ["Gerakkan ke kanan, tahan...", "Dorong ke depan, tahan...", "Dorong penuh ke depan..."],
+        ["ดันไปทางขวาค้างไว้...", "ดันไปข้างหน้าค้างไว้...", "ดันไปข้างหน้าจนสุด..."],
+        ["Mova à direita e segure...", "Empurre à frente e segure...", "Empurre até o fim..."]);
+    public static string HotasHint => Hint(Pick("Use the HOTAS or joystick", "Usa el HOTAS o joystick", "Используйте HOTAS или джойстик", "Gunakan HOTAS atau joystick", "ใช้ HOTAS หรือจอยสติ๊ก", "Use o HOTAS ou joystick"),
+        "Esc " + Pick("cancel", "cancelar", "отмена", "batal", "ยกเลิก", "cancelar"));
+    public static string Automatic => Pick("Automatic", "Automático", "Авто", "Otomatis", "อัตโนมัติ", "Automático");
+    public static string HotasInput(HotasInput input) => (input.Kind == "axis" ? Pick("Axis", "Eje", "Ось", "Sumbu", "แกน", "Eixo") : input.Kind == "hat" ? Pick("Hat", "Cruceta", "Крестовина", "Hat", "แฮต", "Direcional") : Pick("Button", "Botón", "Кнопка", "Tombol", "ปุ่ม", "Botão"))
+        + " " + input.Number + input.Direction switch { 1 => " ▲", 2 => " ►", 4 => " ▼", 8 => " ◄", _ => "" };
     public static string ReverseY => Pick("Invert vertical aim", "Invertir mira vertical", "Инверсия по вертикали", "Balik bidikan vertikal", "กลับทิศเล็งแนวตั้ง", "Inverter mira vertical");
     public static string ReverseThrottle => Pick("Invert throttle", "Invertir acelerador", "Инверсия газа", "Balik tuas gas", "กลับทิศคันเร่ง", "Inverter acelerador");
     public static string[] NoYes => Pick<string[]>(["No", "Yes"], ["No", "Sí"], ["Нет", "Да"], ["Tidak", "Ya"], ["ไม่", "ใช่"], ["Não", "Sim"]);
